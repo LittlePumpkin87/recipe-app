@@ -5,9 +5,8 @@
 #   nest   = 3000  (npm run start:nest)
 #   dotnet = 5000  (npm run start:dotnet)
 # In the editor, pick the environment with httpYac's environment switch;
-# without one, {{host}} is undefined. From the command line, seed included:
-#   npm run test:nest
-#   npm run test:dotnet
+# without one, {{host}} is undefined. Run npm run db:seed before a full pass.
+# From the command line, seed included:
 #   npm run compare      (both backends running, compares the responses)
 # A @host line here would override the environment, so there is none.
 #

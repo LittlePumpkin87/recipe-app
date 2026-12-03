@@ -42,6 +42,11 @@ directory, and `apps/api/prisma7.config.ts` loads the repository-root `.env`
 explicitly, two levels up, before handing `DATABASE_URL` to the datasource. That
 config file exists precisely because the `.env` does not sit next to the schema.
 
+**Run from `apps/api`, these commands use `recipe`.** They read `DATABASE_URL`
+from `.env`. The root scripts `db:migrate`, `db:seed` and `db:studio` set it to
+the test database first, see [Two databases](#two-databases). Typed by hand,
+`npx prisma db seed` empties the bulk import.
+
 **Read a migration that touches existing data before it runs.** `--create-only`
 writes the SQL file without applying it; read it, then run `npx prisma migrate
 dev`. One trap: `--create-only` only holds back the *new* migration. `migrate
@@ -92,8 +97,8 @@ missing variable instead of failing later, on the first request.
 ### Seeding
 
 `prisma/seed.ts` fills an empty database with development data. It is registered
-in `prisma7.config.ts` under `migrations.seed` and runs via `npx prisma db seed`
-from inside `apps/api`.
+in `prisma7.config.ts` under `migrations.seed` and runs via `npm run db:seed`
+from the root, against `recipe_test`.
 
 **It is destructive by design.** Every run empties `recipe_ingredient`, `recipe`
 and `ingredient` — in that order, because foreign keys forbid the reverse — and
@@ -136,7 +141,8 @@ lose track of which lines are yours.
 ### Prisma Studio
 
 ```bash
-cd apps/api && npx prisma studio
+npm run db:studio                      # recipe_test
+cd apps/api && npx prisma studio       # recipe, from .env
 ```
 
 Opens a browser UI on `http://localhost:51212`. This is the tool to reach for when
@@ -173,7 +179,41 @@ docker compose exec db psql -U recipe -d recipe    # SQL shell inside the contai
 docker compose down -v                             # stop and DELETE all data
 ```
 
-`docker compose down -v` is the way to start over from an empty database.
+`docker compose down -v` is the way to start over from an empty database. It
+removes both volumes, `pgdata` and `pgdata-test`.
+
+### Two databases
+
+| Container | Database | Host port | Volume | Holds |
+|---|---|---|---|---|
+| `db` | `recipe` | 5432 | `pgdata` | real data, the bulk import |
+| `db-test` | `recipe_test` | 5433 | `pgdata-test` | development data from the seed |
+
+The seed, `compare` and the backends in watch mode all empty or write test
+data. Pointed at `recipe`, a single run of `compare` would empty the whole
+import. So
+every script used only during development runs against `recipe_test`; the
+README lists which script uses which database.
+
+No code knows about the test database. The root scripts put
+`DATABASE_URL=$npm_package_config_testDb` in front of the command; npm fills in
+the `config.testDb` field from `package.json`. A variable that is already set
+wins over `.env` everywhere it is read: `dotenv` in `prisma7.config.ts` and
+`seed.ts` does not overwrite it, `ConfigModule` in NestJS prefers the process
+environment, and `DotNetEnv` runs with `NoClobber()`.
+
+`db-test` has the fixed credentials `test`/`test`. The URL sits in
+`package.json` on purpose: the container holds nothing but seed data.
+
+`npm run db:test` starts the container with `--wait`, which returns only once
+the healthcheck reports healthy, and then runs `prisma migrate deploy` against
+it. Deploying on every start costs nothing: Prisma records applied migrations
+in `_prisma_migrations` and skips them.
+
+```bash
+psql "postgresql://test:test@localhost:5433/recipe_test"
+docker compose exec db-test psql -U test -d recipe_test
+```
 
 ### Connecting from the host
 

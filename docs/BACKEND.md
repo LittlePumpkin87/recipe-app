@@ -63,8 +63,13 @@ without opening the file. The .NET backend follows the same rule with
 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs on every push and
 pull request. It starts a PostgreSQL 18 service, builds both backends, applies
 the migrations, starts both APIs and runs `npm run compare`, which seeds before
-each run itself. On failure it prints both server logs. The workflow needs the
-repository secrets `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB`.
+each run itself. On failure it prints both server logs.
+
+The service mirrors the local `db-test` container: user and password `test`,
+database `recipe_test`, host port 5433. It has to — `db:seed` sets
+`DATABASE_URL` to `config.testDb` from `package.json` and overrides whatever the
+job sets, so a service on any other port would leave `compare` without a
+database. The workflow needs no repository secrets.
 
 ## DTOs, mappers and validation
 

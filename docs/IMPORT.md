@@ -32,8 +32,11 @@ migrated (steps 3 and 5 of [Getting started](../README.md#-getting-started)):
    ```bash
    docker compose exec db psql -U recipe -d recipe \
      -c 'TRUNCATE recipe_ingredient, ingredient_alias, recipe, ingredient;'
-   npm run import:allrecipes
+   npm run import:allrecipes -w api
    ```
+
+   The import writes into `recipe`, the database named in `.env`. It is the
+   one place real recipes enter in bulk, so it never uses the test database.
 
 The NDJSON only has to be produced again when the source or the converter
 changes; the import can be repeated from step 4.

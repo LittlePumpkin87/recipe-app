@@ -85,16 +85,17 @@ cp .env.example .env
 #    and the password part of DATABASE_URL in .env
 openssl rand -hex 32
 
-# 3. Start the database
-npm run db:up
-
-# 4. Install dependencies
+# 3. Install dependencies
 npm install
 
-# 5. Create the database tables
-npm run db:migrate
+# 4. Start the database and create its tables
+npm run db:up
+npm run db:deploy
 
-# 6. Optional: fill the database with development data
+# 5. Start the test database; this also creates its tables
+npm run db:test
+
+# 6. Fill the test database with development data
 npm run db:seed
 
 # 7. Start the API in watch mode
@@ -103,23 +104,30 @@ npm run start:nest
 
 The API listens on `http://localhost:3000`.
 
-Step 5 is the one that is easy to miss: steps 1 to 4 leave you with a running
+There are two databases. `recipe` (container `db`, port 5432) holds real data
+such as the [bulk import](docs/IMPORT.md); `recipe_test` (container `db-test`,
+port 5433) holds the development data. Every script used only during
+development — `start:*`, `db:seed`, `db:migrate`, `db:studio`, `compare` —
+runs against `recipe_test`, so none of them can empty `recipe`. See
+[Two databases](docs/DATABASE.md#two-databases).
+
+Step 4 is the one that is easy to miss: `db:up` alone leaves you with a running
 but completely empty database. See [Prisma and migrations](docs/DATABASE.md#prisma-and-migrations)
-for what that command does and why Prisma runs from inside `apps/api` (the
+for what `db:deploy` does and why Prisma runs from inside `apps/api` (the
 `db:*` scripts change into it for you). All root scripts are listed in the
 Scripts section below.
 
-Verify that the database is up:
+Verify that both databases are up:
 
 ```bash
-docker compose ps          # db should report "healthy"
+docker compose ps          # db and db-test should report "healthy"
 ```
 
 ### Running the .NET backend instead
 
 The second backend serves the same endpoints from the same database. Only one of
-them runs at a time. Steps 1 to 5 above still apply — the database and its tables
-are shared, and Prisma owns the schema either way. Node.js is therefore needed
+them runs at a time. Steps 1 to 6 above still apply — the databases and their
+tables are shared, and Prisma owns the schema either way. Node.js is therefore needed
 for the .NET backend too: Prisma applies the migrations, and the seed and the
 ingredient catalog are loaded by TypeScript scripts. The .NET API itself runs
 without it.
@@ -133,19 +141,15 @@ on port 3000. `requests.http` sits in the repository root and is written for
 httpYac (VS Code extension `anweber.vscode-httpyac`, npm package `httpyac`). It
 takes `{{host}}` from `http-client.env.json`, which defines two environments,
 `nest` and `dotnet`. In the editor you pick one with httpYac's environment
-switch; on the command line:
+switch and send the requests from there.
 
-```bash
-npm run test:dotnet    # reseeds, then sends every request to port 5000
-```
-
-The script runs the seed first, because the requests expect the development
-data and a second run would otherwise hit 409 on ingredients the first run
+Run `npm run db:seed` before a full pass: the requests expect the development
+data, and a second pass would otherwise hit 409 on ingredients the first one
 created.
 
 The file deliberately has no `@host` line: a variable defined in the `.http`
 file overrides the environment, and `--var` on the command line does not win
-against it either when `--all` is used.
+against it either when `--all` is used, as `npm run compare` does.
 
 The port lives in `apps/api-dotnet/Properties/launchSettings.json`. That file is
 read by `dotnet run` only — a container ignores it and takes `ASPNETCORE_URLS`
@@ -208,38 +212,47 @@ This is an npm workspaces monorepo. Application packages live under `apps/`.
 
 ## ⚙️ Scripts
 
-The root `package.json` holds short scripts for the commands used every day:
+The root `package.json` holds short scripts for the commands used every day.
+The comment names the database each one uses:
 
 ```bash
-npm run db:up          # start the Postgres container
-npm run db:down        # stop it, keep the data
-npm run db:psql        # SQL shell inside the container
-npm run db:backup      # pg_dump into backup.sql (gitignored)
-npm run db:restore     # load backup.sql into an empty database
-npm run db:generate    # prisma generate (the client is gitignored)
-npm run db:migrate     # prisma migrate dev; add a name with: -- --name <name>
-npm run db:deploy      # prisma migrate deploy
-npm run db:seed        # wipe and rewrite the development data
-npm run db:studio      # prisma studio
-npm run db:read        # re-scaffold the EF Core models from the database
-npm run start:nest     # NestJS in watch mode, port 3000
-npm run start:dotnet   # ASP.NET Core, port 5000
-npm run build          # build both backends (build:nest, build:dotnet)
-npm run serve:nest     # run the NestJS build from dist/, no watch
-npm run serve:dotnet   # run the .NET build without rebuilding
-npm run test:nest      # seed, then send requests.http to NestJS
-npm run test:dotnet    # seed, then send requests.http to ASP.NET Core
-npm run compare        # both runs, then tools/compare-responses.ts
-npm run import:allrecipes
+npm run db:up          # recipe       start the Postgres container
+npm run db:deploy      # recipe       prisma migrate deploy
+npm run db:backup      # recipe       pg_dump into backup.sql (gitignored)
+npm run db:restore     # recipe       load backup.sql into an empty database
+npm run db:test        # recipe_test  start the test container, then migrate deploy
+npm run db:migrate     # recipe_test  prisma migrate dev; add a name with: -- --name <name>
+npm run db:seed        # recipe_test  wipe and rewrite the development data
+npm run db:studio      # recipe_test  prisma studio
+npm run start:nest     # recipe_test  NestJS in watch mode, port 3000
+npm run start:dotnet   # recipe_test  ASP.NET Core, port 5000
+npm run compare        # recipe_test  seed, send requests.http to both backends, compare
+npm run serve:nest     # .env         run the NestJS build from dist/, no watch
+npm run serve:dotnet   # .env         run the .NET build without rebuilding
+npm run db:generate    # none         prisma generate (the client is gitignored)
+npm run db:read        # .env         re-scaffold the EF Core models, reads the schema only
 ```
 
-`start:*` is for development, `serve:*` runs what `build` produced, as CI
-does. There is deliberately no script for `docker compose down -v`, which
-deletes the database volume.
+Builds run directly: `npm run build -w api` for NestJS, `dotnet build
+apps/api-dotnet` for ASP.NET Core.
 
-`test:*` and `compare` run the seed, which empties all tables. Do not run them
-against a database that holds the bulk import. `compare` needs both backends
-running at the same time; see [docs/TOOLS.md](docs/TOOLS.md#compare-responsests).
+The `recipe_test` scripts set `DATABASE_URL` from the `config.testDb` field in
+`package.json` in front of the command. A variable that is already set wins
+over the `.env` file in Prisma, the seed, NestJS and ASP.NET Core alike, so no
+code knows about the test database. `.env` means `recipe`, unless
+`DATABASE_URL` is set in the shell, as CI does. `db:migrate` writes the
+migration against `recipe_test`; `recipe` gets it with `db:deploy`.
+
+`start:*` is for development, `serve:*` runs the last build, as CI
+does. Stopping a container, opening a SQL shell and sending single requests
+are left to the editor (Docker and httpYac extensions) or to `docker compose
+stop db` and `docker compose exec db psql -U recipe -d recipe`. There is
+deliberately no script for `docker compose down -v`, which deletes both
+database volumes.
+
+`compare` needs both backends running at the same time; see
+[docs/TOOLS.md](docs/TOOLS.md#compare-responsests). The bulk import runs from
+the workspace: `npm run import:allrecipes -w api`, see [docs/IMPORT.md](docs/IMPORT.md).
 
 Workspace scripts, code conventions, CI and validation are described in
 [docs/BACKEND.md](docs/BACKEND.md).

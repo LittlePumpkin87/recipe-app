@@ -177,14 +177,16 @@ This script puts the two runs side by side.
 
 ### Usage
 
-Start both backends (`npm run start:nest`, `npm run start:dotnet`), then:
+Start the test database and both backends (`npm run db:test`,
+`npm run start:nest`, `npm run start:dotnet`), then:
 
 ```bash
 npm run compare
 ```
 
 That root script runs the requests once per backend, each time after a fresh
-seed, and then compares. Spelled out:
+seed, and then compares. The seed and both backends use `recipe_test`, so a
+run leaves the bulk import in `recipe` untouched. Spelled out:
 
 ```bash
 npm run db:seed
