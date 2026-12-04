@@ -627,7 +627,7 @@ GET {{host}}/ingredients
 GET {{host}}/ingredients?search=MAJO
 
 ?? status == 200
-?? js response.parsedBody[0]?.nameDe == Majo
+?? js response.parsedBody.some(ingredient => ingredient.nameDe === 'Majo') == true
 
 ### Spaces around the term: finds Majo -> 200
 GET {{host}}/ingredients?search=%20majo%20

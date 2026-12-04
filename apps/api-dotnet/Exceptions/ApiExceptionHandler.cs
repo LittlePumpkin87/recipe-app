@@ -1,13 +1,14 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace RecipeApi.Exceptions;
 
 /// <summary>
-/// Turns <see cref="ConflictException"/> into a 409 with a <c>ProblemDetails</c> body
+/// Turns <see cref="ApiException"/> into its status code with a <c>ProblemDetails</c> body
 /// and hands every other exception on.
 /// </summary>
-public class ConflictExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
+public class ApiExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
     private readonly IProblemDetailsService _problemDetails = problemDetails;
 
@@ -16,12 +17,12 @@ public class ConflictExceptionHandler(IProblemDetailsService problemDetails) : I
         Exception exception,
         CancellationToken cancellationToken)
     {
-        if (exception is not ConflictException)
+        if (exception is not ApiException apiException)
         {
             return false;
         }
 
-        httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+        httpContext.Response.StatusCode = apiException.StatusCode;
 
         return await _problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
@@ -29,8 +30,8 @@ public class ConflictExceptionHandler(IProblemDetailsService problemDetails) : I
             Exception = exception,
             ProblemDetails = new ProblemDetails
             {
-                Status = StatusCodes.Status409Conflict,
-                Title = "Resource already exists",
+                Status = apiException.StatusCode,
+                Title = ReasonPhrases.GetReasonPhrase(apiException.StatusCode),
                 Detail = exception.Message,
             },
         });

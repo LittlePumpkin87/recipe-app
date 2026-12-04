@@ -194,7 +194,7 @@ This is an npm workspaces monorepo. Application packages live under `apps/`.
 │       ├── Dtos/           # response records — one file per resource
 │       ├── Data/           # RecipeDbContext — scaffolded, plus one partial
 │       ├── Models/         # entity classes — scaffolded, plus the Unit and Language enums
-│       ├── Exceptions/     # ConflictException and its handler (409)
+│       ├── Exceptions/     # ApiException (carries its status code) and its handler
 │       ├── Utility/        # DATABASE_URL → Npgsql, name normalizing, decimal validation
 │       └── Properties/     # launchSettings.json — local ports only
 ├── .github/workflows/      # ci.yml — builds and compares both backends

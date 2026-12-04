@@ -822,16 +822,24 @@ in EF Core's `DbUpdateException`, so the catch has to look at `InnerException` â
 done as an exception filter (`when`), which leaves every other
 `DbUpdateException` untouched instead of catching it and rethrowing.
 
-**The service knows no status codes.** In Nest, `IngredientsService.create`
-throws `ConflictException` and the framework's exception filter answers 409.
-ASP.NET Core has no such mapping, and an escaping exception is a 500. The same
-split is rebuilt by hand: `Exceptions/ConflictException.cs` is a plain exception
-named after the status code, `ConflictExceptionHandler` implements
-`IExceptionHandler` and returns `false` for anything else, and `Program.cs` wires
-it with `AddExceptionHandler` plus `AddProblemDetails` and enables it with
-`UseExceptionHandler`. Without the `AddProblemDetails` the 409 would come back
-with an empty body. The exception's message becomes the response's `detail`, so
-it is phrased for a client, not for a log.
+**One exception carries the status code** (3 December 2026, #44; replaces a
+`ConflictException` named after its status). In Nest, `IngredientsService.create`
+throws `ConflictException`, a subclass of `HttpException`, and the framework's
+exception filter answers 409. ASP.NET Core has no such mapping, and an escaping
+exception is a 500. The same split is rebuilt by hand:
+`Exceptions/ApiException.cs` holds `ApiException`, which takes the status code
+as its first argument, the counterpart of Nest's `HttpException`.
+`ApiExceptionHandler` implements `IExceptionHandler`, answers with that code and
+returns `false` for anything else, and `Program.cs` wires it with
+`AddExceptionHandler` plus `AddProblemDetails` and enables it with
+`UseExceptionHandler`. Without the `AddProblemDetails` the response would come
+back with an empty body. The exception's message becomes the response's
+`detail`, so it is phrased for a client, not for a log; the `title` is the
+standard reason phrase (`ReasonPhrases.GetReasonPhrase`).
+
+#44 needed a 400 next to the 409. One class per status code would have meant a
+new file and a second, nearly identical handler for every code, so the code
+moved into the exception instead.
 
 **Unknown fields are refused globally.** Nest's `ValidationPipe` is configured
 with `forbidNonWhitelisted`, so `{ "name": "Lauch", "id": "abc" }` is a 400.

@@ -10,6 +10,7 @@ import {
     IsOptional,
     IsPositive,
     IsString,
+    IsUUID,
     Max,
     MaxLength,
     Min,
@@ -77,6 +78,10 @@ export class CreateRecipeIngredientDto {
     @IsOptional()
     @IsEnum(Unit)
     unit?: Unit;
+
+    @IsOptional()
+    @IsUUID()
+    ingredientId?: string;
 
     @IsOptional()
     @IsNumber({ maxDecimalPlaces: 2 })

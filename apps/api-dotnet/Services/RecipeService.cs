@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RecipeApi.Data;
 using RecipeApi.Dtos;
+using RecipeApi.Exceptions;
 using RecipeApi.Models;
 using RecipeApi.Utility;
 
@@ -85,31 +86,66 @@ public class RecipeService(RecipeDbContext recipeDb)
         foreach (var ingredientLine in ingredientLines)
         {
             var normalizedName = IngredientName.Normalize(ingredientLine.Name!);
-            if (ingredientsByName.ContainsKey(normalizedName))
-            {
-                continue;
-            }
+            ingredientsByName.TryGetValue(normalizedName, out var aliasIngredient);
+            ingredientsByName[normalizedName] = await IngredientForLineAsync(
+                ingredientLine, normalizedName, language, aliasIngredient);
+        }
+        return ingredientsByName;
+    }
 
-            var ingredient = new Ingredient
+    /// <summary>
+    /// Picks the ingredient for one line. A chosen <c>IngredientId</c> must match an existing
+    /// alias (409) or gets the name as a new alias (400 if the id is unknown); without one, an
+    /// unknown name becomes a new ingredient together with its first alias.
+    /// </summary>
+    private async Task<Ingredient> IngredientForLineAsync(
+        CreateRecipeIngredientDto ingredientLine,
+        string normalizedName,
+        Language language,
+        Ingredient? aliasIngredient)
+    {
+        if (aliasIngredient is not null)
+        {
+            if (ingredientLine.IngredientId is Guid chosenId && chosenId != aliasIngredient.Id)
             {
-                NameDe = language == Language.De ? ingredientLine.Name! : null,
-                NameEn = language == Language.En ? ingredientLine.Name! : null,
-                NameNormalized = normalizedName,
-                Language = language,
-            };
-            ingredient.IngredientAliases.Add(new IngredientAlias
+                throw new ApiException(
+                    StatusCodes.Status409Conflict,
+                    $"\"{ingredientLine.Name}\" already belongs to another ingredient");
+            }
+            return aliasIngredient;
+        }
+
+        if (ingredientLine.IngredientId is Guid chosenIngredientId)
+        {
+            var chosenIngredient = await _db.Ingredients.FindAsync(chosenIngredientId)
+                ?? throw new ApiException(
+                    StatusCodes.Status400BadRequest,
+                    $"No ingredient found with id {chosenIngredientId}");
+
+            chosenIngredient.IngredientAliases.Add(new IngredientAlias
             {
                 Alias = normalizedName,
                 Language = language,
             });
-            _db.Ingredients.Add(ingredient);
-            ingredientsByName.Add(normalizedName, ingredient);
-
+            return chosenIngredient;
         }
-        return ingredientsByName;
 
+        var ingredient = new Ingredient
+        {
+            NameDe = language == Language.De ? ingredientLine.Name! : null,
+            NameEn = language == Language.En ? ingredientLine.Name! : null,
+            NameNormalized = normalizedName,
+            Language = language,
+        };
+        ingredient.IngredientAliases.Add(new IngredientAlias
+        {
+            Alias = normalizedName,
+            Language = language,
+        });
+        _db.Ingredients.Add(ingredient);
+        return ingredient;
     }
-
+    
     public async Task<RecipeDetailDto> CreateAsync(CreateRecipeDto dto)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync();
@@ -123,7 +159,7 @@ public class RecipeService(RecipeDbContext recipeDb)
             Instructions = dto.Instructions!,
             PrepMinutes = dto.PrepMinutes,
             TotalMinutes = dto.TotalMinutes,
-            Language = dto.Language!.Value,
+            Language = dto.Language.Value,
         };
         if (dto.Servings is int servings)
         {

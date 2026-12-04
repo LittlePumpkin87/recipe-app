@@ -14,8 +14,8 @@ export class IngredientsService {
         const normalizedSearch = normalizeIngredientName(search ?? '');
         const ingredients = await this.prisma.ingredient.findMany({
             where: {
-                nameNormalized: normalizedSearch
-                    ? { contains: normalizedSearch }
+                ingredientAlias: normalizedSearch
+                    ? { some: { alias: { contains: normalizedSearch } } }
                     : undefined,
             },
             select: ingredientSelect,

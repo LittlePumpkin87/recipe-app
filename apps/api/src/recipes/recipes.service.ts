@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ConflictException,
+    Injectable,
+    NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
     recipeIngredientInclude,
@@ -48,10 +53,7 @@ export class RecipesService {
         return toRecipeDetail(recipe);
     }
 
-    /**
-     * Looks up each name as an alias in the recipe's language; an unknown name becomes a new
-     * ingredient together with its first alias. Returns the ids keyed by the normalized name.
-     */
+    /** Resolves every line once per normalized name. Returns the ids keyed by that name. */
     private async resolveIngredientIds(
         transactionClient: Prisma.TransactionClient,
         ingredientLines: CreateRecipeIngredientDto[],
@@ -64,34 +66,85 @@ export class RecipesService {
             if (ingredientIds.has(normalizedName)) {
                 continue;
             }
-            const alias = await transactionClient.ingredientAlias.findUnique({
-                where: { alias_language: { alias: normalizedName, language } },
-            });
-
-            if (alias !== null) {
-                ingredientIds.set(normalizedName, alias.ingredientId);
-                continue;
-            }
-
-            const ingredient = await transactionClient.ingredient.create({
-                data: {
-                    ...(language === Language.DE
-                        ? { nameDe: ingredientLine.name }
-                        : {}),
-                    ...(language === Language.EN
-                        ? { nameEn: ingredientLine.name }
-                        : {}),
-
-                    nameNormalized: normalizedName,
+            ingredientIds.set(
+                normalizedName,
+                await this.ingredientIdForLine(
+                    transactionClient,
+                    ingredientLine,
+                    normalizedName,
                     language,
-                    ingredientAlias: {
-                        create: { alias: normalizedName, language },
-                    },
-                },
-            });
-            ingredientIds.set(normalizedName, ingredient.id);
+                ),
+            );
         }
         return ingredientIds;
+    }
+
+    /**
+     * Looks up the name as an alias in the recipe's language. A chosen `ingredientId` must match
+     * an existing alias (409) or gets the name as a new alias (400 if the id is unknown); without
+     * one, an unknown name becomes a new ingredient together with its first alias.
+     */
+    private async ingredientIdForLine(
+        transactionClient: Prisma.TransactionClient,
+        ingredientLine: CreateRecipeIngredientDto,
+        normalizedName: string,
+        language: Language,
+    ): Promise<string> {
+        const alias = await transactionClient.ingredientAlias.findUnique({
+            where: { alias_language: { alias: normalizedName, language } },
+        });
+
+        // Allready exists
+        if (alias !== null) {
+            if (
+                ingredientLine.ingredientId !== undefined &&
+                alias.ingredientId !== ingredientLine.ingredientId
+            ) {
+                throw new ConflictException(
+                    `"${ingredientLine.name}" already belongs to another ingredient`,
+                );
+            }
+            return alias.ingredientId;
+        }
+        // non existent id
+        if (ingredientLine.ingredientId !== undefined) {
+            const chosenIngredient =
+                await transactionClient.ingredient.findUnique({
+                    where: { id: ingredientLine.ingredientId },
+                    select: { id: true },
+                });
+            if (chosenIngredient === null) {
+                throw new BadRequestException(
+                    `No ingredient found with id ${ingredientLine.ingredientId}`,
+                );
+            }
+            // Create new ingredient
+            await transactionClient.ingredientAlias.create({
+                data: {
+                    alias: normalizedName,
+                    language,
+                    ingredientId: ingredientLine.ingredientId,
+                },
+            });
+            return ingredientLine.ingredientId;
+        }
+
+        const ingredient = await transactionClient.ingredient.create({
+            data: {
+                ...(language === Language.DE
+                    ? { nameDe: ingredientLine.name }
+                    : {}),
+                ...(language === Language.EN
+                    ? { nameEn: ingredientLine.name }
+                    : {}),
+                nameNormalized: normalizedName,
+                language,
+                ingredientAlias: {
+                    create: { alias: normalizedName, language },
+                },
+            },
+        });
+        return ingredient.id;
     }
 
     /** Builds the `data` for a recipe insert. */

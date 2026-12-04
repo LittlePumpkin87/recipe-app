@@ -54,6 +54,7 @@ public class CreateRecipeIngredientDto
     public string? Note { get; set; }
 
     public Unit? Unit { get; set; }
+    public Guid? IngredientId { get; set; }
 
     [Range(0.01, 9999)]
     [MaxDecimalPlaces(2)]
@@ -267,7 +268,7 @@ public class UpdateRecipeDto : IValidatableObject
                 [nameof(Servings)]
 );
         }
-        
+
         if (_languageGiven && _language is null)
         {
             yield return new ValidationResult(

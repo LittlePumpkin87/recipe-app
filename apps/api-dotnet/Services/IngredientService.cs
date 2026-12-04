@@ -23,7 +23,8 @@ public class IngredientService(RecipeDbContext recipeDb)
         if (!string.IsNullOrEmpty(normalizedSearch))
         {
             query = query.Where(ingredient =>
-                EF.Functions.Like(ingredient.NameNormalized, $"%{normalizedSearch}%"));
+            ingredient.IngredientAliases.Any(alias => EF.Functions.Like(alias.Alias, $"%{normalizedSearch}%")));
+
         }
         return await query
         .OrderBy(ingredient => ingredient.NameNormalized)
@@ -69,7 +70,7 @@ public class IngredientService(RecipeDbContext recipeDb)
         catch (DbUpdateException exception)
             when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new ConflictException($"An ingredient with the name \"{dto.Name}\" already exists", exception);
+            throw new ApiException(StatusCodes.Status409Conflict, $"An ingredient with the name \"{dto.Name}\" already exists", exception);
         }
 
         return new IngredientDto(
