@@ -20,6 +20,16 @@ no `mode` is needed. It is also the more correct of the two: `ILIKE` handles
 case, but not an `ö` that arrived as `o` plus a combining diaeresis — a real
 possibility with text pasted from elsewhere.
 
+The result is **ordered by usage** (#33): the number of `recipe_ingredient`
+lines pointing to the ingredient, most first, then `nameNormalized` for a stable
+order on ties. With the import's 46,000 recipes an alphabetical list put rare
+ingredients first, and a short term like "öl" matches more aliases than the
+limit of 20 holds. Lines are counted, not distinct recipes: an ingredient used
+twice in one recipe (Öl in Langos) counts twice. That is rare enough not to
+matter for a sort order, and both ORMs express a line count directly — Prisma
+as `_count` on the relation, EF Core as `.Count` on the navigation — while a
+distinct count would need raw SQL in Prisma.
+
 The rule that follows: **compare normalized values, display one of the four
 names.** The search, `POST /ingredients` and the lookup inside `POST /recipes`
 all compare against `ingredient_alias.alias`, which is stored normalized. The

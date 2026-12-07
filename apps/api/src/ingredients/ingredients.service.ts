@@ -19,7 +19,10 @@ export class IngredientsService {
                     : undefined,
             },
             select: ingredientSelect,
-            orderBy: { nameNormalized: 'asc' },
+            orderBy: [
+                { recipeIngredients: { _count: 'desc' } },
+                { nameNormalized: 'asc' },
+            ],
             take: 20,
         });
         return ingredients.map(toIngredient);

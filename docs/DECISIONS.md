@@ -790,7 +790,7 @@ controller decides that `null` means `NotFound()`.
 **`Like`, not `ILike`, is what a normalized column asks for.** This is the fifth
 point, and it belongs to `GET /ingredients?search=`. The search term goes through
 `IngredientName.Normalize` — not through `Trim` — and is then compared against
-`name_normalized`. That is the read side of the normalisation decision: a
+`ingredient_alias.alias`, stored normalized like `name_normalized`. That is the read side of the normalisation decision: a
 computed column in Postgres would have covered the write side only, because a
 term that never passed through the same function cannot match the column it is
 compared with.

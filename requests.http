@@ -615,7 +615,9 @@ DELETE {{host}}/recipes/hallo
 
 ### ───────────── GET /ingredients ─────────────
 
-### All ingredients, ordered by name, at most 20 -> 200
+### All ingredients, most used first, at most 20 -> 200
+# Ordered by the number of recipe lines, then by name_normalized for a stable
+# order across both backends.
 GET {{host}}/ingredients
 
 ?? status == 200
@@ -643,9 +645,10 @@ GET {{host}}/ingredients?search=saure%20%20%20sahne
 
 ### Decomposed umlaut (O + diaeresis): finds Öl -> 200
 # The case ILIKE alone does not solve — NFC normalisation does the work here.
-# "öl" is also part of aliases like "olivenöl", so Öl is one hit among several.
-# Red until #33: 22 ingredients match, and sorted alphabetically Öl falls
-# behind the first 20. Sorted by usage it comes first (Langos, Römertopfbrot).
+# "öl" is also part of aliases like "olivenöl": 22 ingredients match, one more
+# than the limit of 20. Öl is still in the list because the search sorts by
+# usage (#33): Langos and Römertopfbrot use it, the catalog oils have no recipe
+# in the seed.
 GET {{host}}/ingredients?search=O%CC%88l
 
 ?? status == 200
