@@ -45,11 +45,11 @@ public class IngredientService(RecipeDbContext recipeDb)
         ArgumentNullException.ThrowIfNull(dto.Name);
         var normalizedName = IngredientName.Normalize(dto.Name);
         var language = dto.Language!.Value;
-
+        var translationLanguage = dto.Language == Language.De ? Language.En : Language.De;
         var ingredient = new Ingredient
         {
-            NameDe = dto.Language == Language.De ? dto.Name : null,
-            NameEn = dto.Language == Language.En ? dto.Name : null,
+            NameDe = dto.Language == Language.De ? dto.Name : dto.Translation,
+            NameEn = dto.Language == Language.En ? dto.Name : dto.Translation,
             NameNormalized = IngredientName.Normalize(dto.Name),
             Language = language,
             DefaultUnit = dto.DefaultUnit,
@@ -61,6 +61,15 @@ public class IngredientService(RecipeDbContext recipeDb)
             Language = language,
         });
 
+        if (dto.Translation != null)
+        {
+            ingredient.IngredientAliases.Add(new IngredientAlias
+            {
+                Alias = IngredientName.Normalize(dto.Translation),
+                Language = translationLanguage
+            });
+        }
+
         _db.Ingredients.Add(ingredient);
 
         try
@@ -70,7 +79,10 @@ public class IngredientService(RecipeDbContext recipeDb)
         catch (DbUpdateException exception)
             when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
-            throw new ApiException(StatusCodes.Status409Conflict, $"An ingredient with the name \"{dto.Name}\" already exists", exception);
+            var names = dto.Translation is null
+                ? $"\"{dto.Name}\""
+                : $"\"{dto.Name}\" or \"{dto.Translation}\"";
+            throw new ApiException(StatusCodes.Status409Conflict, $"An ingredient named {names} already exists", exception);
         }
 
         return new IngredientDto(

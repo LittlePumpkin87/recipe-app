@@ -281,6 +281,8 @@ Worked through with the catalog entry egg/eggs/Ei/Eier:
 | German recipe, "Paprika" | none | a new row (paprika, DE) with its alias |
 | `POST /ingredients` "Eier", DE | (eier, DE) | 409 |
 | `POST /ingredients` "Eier", EN | none | 201, a new row |
+| `POST /ingredients` "Quitte", DE, translation "quince" | none | 201, aliases (quitte, DE) and (quince, EN) |
+| `POST /ingredients` "Testkraut", DE, translation "salt" | (salt, EN) | 409, nothing written |
 
 **The catalog format** (19 November 2026): each entry has `en`, `enPlural`,
 `de`, `dePlural` and `aliases: { "en": [...], "de": [...] }`. The alias lists
@@ -298,6 +300,16 @@ self-hosters, and a user who cooks in one language would be locked out. An
 English-only and a German-only row for the same thing can therefore exist; they
 are merged later (#45). The form will ask before creating an unknown name
 (#44).
+
+**A new ingredient may carry its name in the other language** (#44, December
+2026). `POST /ingredients` takes an optional `translation`, the name in the
+language that `language` does not name. It fills the other display column and
+becomes a second alias in that language, in the same write as the row and its
+first alias. `name_normalized` stays in the language of `name`. A translation
+whose alias is taken fails the whole write with 409, so no half-created row
+remains. The field is optional for the same reason both names are not
+mandatory: a user who cooks in one language must still be able to create an
+ingredient.
 
 **How the catalog was built** (9–10 November 2026). The file is
 `apps/api/prisma/ingredient-catalog.json`, one entry per line, so a diff shows

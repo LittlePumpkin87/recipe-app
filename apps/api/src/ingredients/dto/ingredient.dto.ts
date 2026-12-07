@@ -34,4 +34,14 @@ export class CreateIngredientDto {
 
     @IsEnum(Language)
     language: Language;
+
+    /** The name in the other language: English when `language` is DE, German when it is EN. */
+    @Transform(({ value }) =>
+        typeof value === 'string' ? value.trim() : value,
+    )
+    @IsOptional()
+    @IsNotEmpty()
+    @IsString()
+    @MaxLength(120)
+    translation?: string;
 }

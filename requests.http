@@ -622,8 +622,8 @@ GET {{host}}/ingredients
 
 ### Case does not matter: finds Majo -> 200
 # The search term passes through the same normalisation as the column.
-# The search reads name_normalized only, so catalog entries are found by their
-# English key ("salt", not "Salz"). Searching all aliases comes with #44.
+# The search reads the aliases of both languages, so "Salz" and "salt" find
+# the same catalog entry.
 GET {{host}}/ingredients?search=MAJO
 
 ?? status == 200
@@ -633,7 +633,7 @@ GET {{host}}/ingredients?search=MAJO
 GET {{host}}/ingredients?search=%20majo%20
 
 ?? status == 200
-?? js response.parsedBody[0]?.nameDe == Majo
+?? js response.parsedBody.some(ingredient => ingredient.nameDe === 'Majo') == true
 
 ### Repeated spaces inside the term: finds Saure Sahne -> 200
 GET {{host}}/ingredients?search=saure%20%20%20sahne
@@ -643,16 +643,19 @@ GET {{host}}/ingredients?search=saure%20%20%20sahne
 
 ### Decomposed umlaut (O + diaeresis): finds Öl -> 200
 # The case ILIKE alone does not solve — NFC normalisation does the work here.
+# "öl" is also part of aliases like "olivenöl", so Öl is one hit among several.
+# Red until #33: 22 ingredients match, and sorted alphabetically Öl falls
+# behind the first 20. Sorted by usage it comes first (Langos, Römertopfbrot).
 GET {{host}}/ingredients?search=O%CC%88l
 
 ?? status == 200
-?? js response.parsedBody[0]?.nameDe == Öl
+?? js response.parsedBody.some(ingredient => ingredient.nameDe === 'Öl') == true
 
 ### Upper case beyond ASCII: "ÖL" finds Öl -> 200
 GET {{host}}/ingredients?search=%C3%96L
 
 ?? status == 200
-?? js response.parsedBody[0]?.nameDe == Öl
+?? js response.parsedBody.some(ingredient => ingredient.nameDe === 'Öl') == true
 
 ### Search term of spaces only: no filter, same list as without search -> 200
 GET {{host}}/ingredients?search=%20%20
@@ -750,6 +753,64 @@ Content-Type: application/json
 
 ?? status == 201
 ?? js response.parsedBody.nameEn == Eier
+
+### Name with translation -> 201, both name columns filled (409 when sent a second time)
+# translation is the name in the other language. It fills name_en here and
+# becomes a second alias (quince, EN) in the same write.
+POST {{host}}/ingredients
+Content-Type: application/json
+
+{ "name": "Quitte", "language": "DE", "translation": "  Quince " }
+
+?? status == 201
+?? js response.parsedBody.nameDe == Quitte
+?? js response.parsedBody.nameEn == Quince
+
+### An English recipe finds the translation -> 201, "quince" is the row "Quitte"
+# The lookup finds the alias (quince, EN) from the request above instead of
+# creating a second ingredient.
+POST {{host}}/recipes
+Content-Type: application/json
+
+{
+  "title": "Quince jelly",
+  "language": "EN",
+  "instructions": "Cook the quinces soft and strain the juice.",
+  "ingredients": [
+    { "name": "quince", "amount": 1, "unit": "KILOGRAM" }
+  ]
+}
+
+?? status == 201
+?? js response.parsedBody.ingredients[0]?.nameDe == Quitte
+
+### Translation already taken -> 409, and nothing is written
+# (salt, EN) is an alias of the catalog entry salt. The ingredient and both
+# aliases go in one write, so Testkraut is not created either: the request
+# below proves it.
+POST {{host}}/ingredients
+Content-Type: application/json
+
+{ "name": "Testkraut", "language": "DE", "translation": "salt" }
+
+?? status == 409
+
+### The same name without translation -> 201 (409 when sent a second time)
+POST {{host}}/ingredients
+Content-Type: application/json
+
+{ "name": "Testkraut", "language": "DE" }
+
+?? status == 201
+?? js response.parsedBody.nameEn isFalse
+
+### Translation of spaces only -> 400 (trimmed before it is validated)
+POST {{host}}/ingredients
+Content-Type: application/json
+
+{ "name": "Kurkuma", "language": "DE", "translation": "   " }
+
+?? status == 400
 
 ### A name a recipe created -> 409
 # POST /recipes "Tee" above created Teeblätter together with its alias.

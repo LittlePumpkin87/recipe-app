@@ -31,6 +31,19 @@ public class CreateIngredientDto
         set => _name = value?.Trim();
     }
 
+    private string? _translation;
+
+    /// <summary>
+    /// The name in the other language: English when <see cref="Language"/> is DE, German when it is EN.
+    /// </summary>
+    [MinLength(1)]
+    [MaxLength(120)]
+    public string? Translation
+    {
+        get => _translation;
+        set => _translation = value?.Trim();
+    }
+
     [Required]
     public Language? Language
     { get; set; }

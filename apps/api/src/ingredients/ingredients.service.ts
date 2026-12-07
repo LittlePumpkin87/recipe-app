@@ -25,27 +25,45 @@ export class IngredientsService {
         return ingredients.map(toIngredient);
     }
 
-    /** Creates an ingredient with its name as first alias; a name taken in that language becomes a 409. */
+    /**
+     * Creates an ingredient with its name, and an optional translation, as aliases in one write.
+     * A name or translation already taken in its language becomes a 409.
+     */
     async create(dto: CreateIngredientDto): Promise<IngredientDto> {
         const normalizedName = normalizeIngredientName(dto.name);
-
+        const translationLanguage =
+            dto.language === Language.DE ? Language.EN : Language.DE;
         try {
             const ingredient = await this.prisma.ingredient.create({
                 data: {
                     defaultUnit: dto.defaultUnit,
-                    ...(dto.language === Language.DE
-                        ? { nameDe: dto.name }
-                        : {}),
-                    ...(dto.language === Language.EN
-                        ? { nameEn: dto.name }
-                        : {}),
+                    nameDe:
+                        dto.language === Language.DE
+                            ? dto.name
+                            : dto.translation,
+                    nameEn:
+                        dto.language === Language.EN
+                            ? dto.name
+                            : dto.translation,
                     nameNormalized: normalizedName,
                     language: dto.language,
                     ingredientAlias: {
-                        create: {
-                            alias: normalizedName,
-                            language: dto.language,
-                        },
+                        create: [
+                            {
+                                alias: normalizedName,
+                                language: dto.language,
+                            },
+                            ...(dto.translation
+                                ? [
+                                      {
+                                          alias: normalizeIngredientName(
+                                              dto.translation,
+                                          ),
+                                          language: translationLanguage,
+                                      },
+                                  ]
+                                : []),
+                        ],
                     },
                 },
                 select: ingredientSelect,
@@ -56,8 +74,11 @@ export class IngredientsService {
                 error instanceof Prisma.PrismaClientKnownRequestError &&
                 error.code === 'P2002'
             ) {
+                const names = dto.translation
+                    ? `"${dto.name}" or "${dto.translation}"`
+                    : `"${dto.name}"`;
                 throw new ConflictException(
-                    `An ingredient with the name "${dto.name}" already exists`,
+                    `An ingredient named ${names} already exists`,
                 );
             }
             throw error;

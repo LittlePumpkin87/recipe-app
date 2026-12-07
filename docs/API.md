@@ -12,19 +12,19 @@ copying one into the other.
 There is no second column to compare against, so the query asks Postgres to
 ignore case with `mode: 'insensitive'` — Prisma turns that into `ILIKE`.
 
-`GET /ingredients?search=` filters on `ingredient.nameNormalized` and pushes the
-search term through the same `normalizeIngredientName` that wrote the column.
+`GET /ingredients?search=` returns the ingredients that have an alias containing
+the term, and pushes the term through the same `normalizeIngredientName` that
+wrote the column.
 Both sides are lowercase, trimmed and NFC-normalized by the time they meet, so
 no `mode` is needed. It is also the more correct of the two: `ILIKE` handles
 case, but not an `ö` that arrived as `o` plus a combining diaeresis — a real
 possibility with text pasted from elsewhere.
 
 The rule that follows: **compare normalized values, display one of the four
-names.** The search compares against `nameNormalized`; `POST /ingredients` and
-the lookup inside `POST /recipes` compare against `ingredient_alias.alias`, which
-is stored normalized as well. The search does not read aliases yet, so a
-catalog entry is found by its English key ("salt", not "Salz"); searching all
-aliases comes with #44. The API returns all four names; the frontend picks the
+names.** The search, `POST /ingredients` and the lookup inside `POST /recipes`
+all compare against `ingredient_alias.alias`, which is stored normalized. The
+search reads the aliases of both languages (#44), so "Salz" and "salt" find the
+same catalog entry. The API returns all four names; the frontend picks the
 one for its language, falling back to the other number when one form is missing.
 
 Recipe titles have no normalized column and do not need one. `?search=roemer`
@@ -54,7 +54,11 @@ starting at 1.
 name goes: `"DE"` writes `nameDe`, `"EN"` writes `nameEn`, the other column stays
 `NULL`, and `nameNormalized` holds the name in that language. An existing
 ingredient is linked unchanged. `POST /ingredients` takes the same `language`
-field for the same reason. `PATCH /recipes/:id` may omit it; new ingredients in
+field for the same reason, plus an optional `translation`: the name in the
+other language, which fills the other name column and becomes a second alias
+in that language. `{ "name": "Quitte", "language": "DE", "translation": "quince" }`
+writes `nameDe` = Quitte, `nameEn` = quince and the aliases (quitte, DE) and
+(quince, EN); an English recipe with "quince" then links that row. `PATCH /recipes/:id` may omit it; new ingredients in
 a replaced list then take the recipe's stored language, and a `language` in the
 same request wins over the stored one. The detail response carries the recipe's
 `language`.
@@ -164,9 +168,10 @@ the transaction's own, not yet committed writes.
 ## Duplicates: let the constraint decide
 
 `POST /ingredients` does not look for an existing row before it writes. It
-inserts the ingredient and its first alias in one write, and the unique indexes
-decide: (`alias`, `language`) on `ingredient_alias` and (`name_normalized`,
-`language`) on `ingredient`. If the name is taken in that language, Postgres
+inserts the ingredient and its aliases (the name, and the translation if one is
+given) in one write, and the unique indexes decide: (`alias`, `language`) on
+`ingredient_alias` and (`name_normalized`, `language`) on `ingredient`. If the
+name or the translation is taken in its language, Postgres
 refuses the insert, nothing of the write remains, Prisma raises error code `P2002`,
 and the service turns that into `409 Conflict`. The .NET backend follows the same
 rule against the same indexes; only the name of the refusal differs, where Npgsql
