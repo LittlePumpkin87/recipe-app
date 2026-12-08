@@ -8,6 +8,7 @@
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL%2018-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Angular](https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![License](https://img.shields.io/badge/License-AGPL%20v3-4CAF50?style=for-the-badge)
 
@@ -55,7 +56,7 @@ Under development. See [Roadmap](#roadmap) for what is and is not implemented.
 | ORM            | Prisma                                         |
 | Second backend | ASP.NET Core, C#, EF Core — same API, optional, [see decisions](docs/DECISIONS.md#second-backend-aspnet-core) |
 | Database       | PostgreSQL 18                                  |
-| Frontend       | Angular, standalone components                 |
+| Frontend       | Angular, standalone components, Tailwind CSS   |
 | Runtime        | Docker Compose                                 |
 
 ## 📋 Requirements
@@ -174,7 +175,10 @@ Do not use `openssl rand -base64`, whose alphabet includes `+`, `/` and `=`.
 
 ## 📁 Repository layout
 
-This is an npm workspaces monorepo. Application packages live under `apps/`.
+This is an npm workspaces monorepo. Every folder under `apps/` is a workspace.
+The frontend is a single Angular application, neither a library nor an Angular
+multi-project workspace. The reasons are in
+[docs/DECISIONS.md](docs/DECISIONS.md#one-angular-application-inside-the-npm-workspace).
 
 ```
 .
@@ -188,15 +192,18 @@ This is an npm workspaces monorepo. Application packages live under `apps/`.
 │   │       ├── prisma/             # PrismaService, global
 │   │       ├── recipes/            # feature module
 │   │       └── ingredients/        # feature module
-│   └── api-dotnet/         # ASP.NET Core backend (project: RecipeApi)
-│       ├── Controllers/    # attribute-routed controllers
-│       ├── Services/       # business logic and the only place queries live
-│       ├── Dtos/           # response records — one file per resource
-│       ├── Data/           # RecipeDbContext — scaffolded, plus one partial
-│       ├── Models/         # entity classes — scaffolded, plus the Unit and Language enums
-│       ├── Exceptions/     # ApiException (carries its status code) and its handler
-│       ├── Utility/        # DATABASE_URL → Npgsql, name normalizing, decimal validation
-│       └── Properties/     # launchSettings.json — local ports only
+│   ├── api-dotnet/         # ASP.NET Core backend (project: RecipeApi)
+│   │   ├── Controllers/    # attribute-routed controllers
+│   │   ├── Services/       # business logic and the only place queries live
+│   │   ├── Dtos/           # response records — one file per resource
+│   │   ├── Data/           # RecipeDbContext — scaffolded, plus one partial
+│   │   ├── Models/         # entity classes — scaffolded, plus the Unit and Language enums
+│   │   ├── Exceptions/     # ApiException (carries its status code) and its handler
+│   │   ├── Utility/        # DATABASE_URL → Npgsql, name normalizing, decimal validation
+│   │   └── Properties/     # launchSettings.json — local ports only
+│   └── frontend/           # Angular application (workspace name: "frontend")
+│       ├── public/         # static files, copied into the build as they are
+│       └── src/app/        # components, routes, app config
 ├── .github/workflows/      # ci.yml — builds and compares both backends
 ├── .config/                # dotnet-tools.json — pins dotnet-ef
 ├── docs/                   # every .md besides this README, see Documentation below

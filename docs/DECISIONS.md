@@ -1071,6 +1071,28 @@ Whether both backends are carried on into V2 is open.
 
 ---
 
+## Frontend
+
+### One Angular application inside the npm workspace
+
+`apps/frontend` is an Angular **application**, not a library. A library has no
+entry point of its own. It is built so that other Angular apps can import it,
+and it is never served or opened on its own. The frontend is the opposite case:
+it is built, served and opened in the browser.
+
+The Angular documentation assumes that the Angular workspace *is* the
+monorepo, holding several applications and libraries under `projects/`. In
+this repository the npm workspaces already do that job (`"workspaces":
+["apps/*"]` in the root `package.json`), and the frontend sits next to `api`
+and `api-dotnet` as a third workspace. `apps/frontend` is therefore a plain
+Angular workspace with exactly one application, and Angular's multi-project
+layout is not used.
+
+A library would only pay off with a second Angular app that shares code with
+the first. None is planned.
+
+---
+
 ## Nutrition
 
 Nutrition figures are planned in two stages. Neither is scheduled yet, and both
