@@ -29,6 +29,7 @@ public class IngredientService(RecipeDbContext recipeDb)
         return await query
         .OrderByDescending(ingredient => ingredient.RecipeIngredients.Count)
         .ThenBy(ingredient => ingredient.NameNormalized)
+        .ThenBy(ingredient => ingredient.Language)
         .Take(20)
         .Select(ingredient => new IngredientDto(
             ingredient.Id,

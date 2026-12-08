@@ -22,6 +22,7 @@ export class IngredientsService {
             orderBy: [
                 { recipeIngredients: { _count: 'desc' } },
                 { nameNormalized: 'asc' },
+                { language: 'asc' },
             ],
             take: 20,
         });

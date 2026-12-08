@@ -616,8 +616,9 @@ DELETE {{host}}/recipes/hallo
 ### ───────────── GET /ingredients ─────────────
 
 ### All ingredients, most used first, at most 20 -> 200
-# Ordered by the number of recipe lines, then by name_normalized for a stable
-# order across both backends.
+# Ordered by the number of recipe lines, then by name_normalized, then by
+# language. Without language, "paprika" (EN) and "Paprika" (DE) tie and the two
+# backends return them in opposite order.
 GET {{host}}/ingredients
 
 ?? status == 200

@@ -56,7 +56,7 @@ Under development. See [Roadmap](#roadmap) for what is and is not implemented.
 | ORM            | Prisma                                         |
 | Second backend | ASP.NET Core, C#, EF Core — same API, optional, [see decisions](docs/DECISIONS.md#second-backend-aspnet-core) |
 | Database       | PostgreSQL 18                                  |
-| Frontend       | Angular, standalone components, Tailwind CSS   |
+| Frontend       | Angular with SSR, standalone components, Tailwind CSS |
 | Runtime        | Docker Compose                                 |
 
 ## 📋 Requirements
@@ -360,6 +360,7 @@ link will be part of the frontend from the moment one exists.
 | File | Contents |
 |---|---|
 | [docs/BACKEND.md](docs/BACKEND.md) | NestJS workspace and code conventions, CI, DTOs, mappers and validation |
+| [docs/FRONTEND.md](docs/FRONTEND.md) | Angular workspace: development server, build, server-side rendering, code generation, tests |
 | [docs/DATABASE.md](docs/DATABASE.md) | Naming convention, Prisma and migrations, seeding, Prisma Studio, the database container, timestamps, pitfalls, backups |
 | [docs/API.md](docs/API.md) | How the endpoints work: the two searches, `POST`, `PATCH` and `DELETE /recipes`, duplicate handling |
 | [docs/IMPORT.md](docs/IMPORT.md) | Bulk import of the allrecipes data: steps, counters, how a line is read, what gets skipped |

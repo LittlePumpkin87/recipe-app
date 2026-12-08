@@ -21,8 +21,14 @@ case, but not an `ö` that arrived as `o` plus a combining diaeresis — a real
 possibility with text pasted from elsewhere.
 
 The result is **ordered by usage** (#33): the number of `recipe_ingredient`
-lines pointing to the ingredient, most first, then `nameNormalized` for a stable
-order on ties. With the import's 46,000 recipes an alphabetical list put rare
+lines pointing to the ingredient, most first, then `nameNormalized`, then
+`language`. The third key is needed because `nameNormalized` alone is not
+unique: the catalog's "paprika" (EN, the powder) and a recipe's "Paprika" (DE,
+the vegetable) share the key "paprika". On such a tie Postgres returns the rows
+in no defined order, and the two backends got them in opposite order (compare in
+CI, 8 December 2026). With `language` the three keys are unique, because
+(`nameNormalized`, `language`) is the table's unique index. An enum sorts in the
+order it is declared, so `DE` comes before `EN`. With the import's 46,000 recipes an alphabetical list put rare
 ingredients first, and a short term like "öl" matches more aliases than the
 limit of 20 holds. Lines are counted, not distinct recipes: an ingredient used
 twice in one recipe (Öl in Langos) counts twice. That is rare enough not to
