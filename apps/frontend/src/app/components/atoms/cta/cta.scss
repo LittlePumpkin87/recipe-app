@@ -1,0 +1,54 @@
+@use '../../../shared/' as *;
+
+:host {
+    width: 100%;
+
+    @include mobile-medium {
+        width: fit-content;
+    }
+}
+
+.textlink,
+.button {
+    gap: 0.5rem;
+    text-decoration: none;
+    width: fit-content;
+    @include flex(row, space-between, center);
+    @include typography-s;
+}
+
+.textlink {
+    ::ng-deep .icon {
+        @include transition(all, 200ms, ease-in);
+    }
+
+    &:hover {
+        filter: $shadow-blue;
+
+        ::ng-deep .icon {
+            transform: translate(0.5rem, 0);
+        }
+    }
+}
+
+.button {
+    transform: translateY(0);
+    filter: $shadow-subtle;
+    background-color: transparent;
+    padding: 1rem 2rem;
+    @include border-elipse($accent-orange);
+    @include transition(all, 100ms, linear);
+
+    &:hover {
+        transform: translateY(5px);
+        filter: none;
+    }
+
+    &--primary {
+        background-color: $accent-orange;
+    }
+}
+
+.icon {
+    font-size: 2rem;
+}

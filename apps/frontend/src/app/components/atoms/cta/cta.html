@@ -1,0 +1,48 @@
+@if (item()?.isInternal) {
+<a [ngClass]="[
+      item()?.link_style || 'link',
+      item()?.button_style ? item()?.link_style + '--' + item()?.button_style : '',
+    ]" [routerLink]="item()?.href" [fragment]="item()?.fragment" [target]="'_self'"
+    [attr.aria-label]="item()?.link_style === 'icon' ? item()?.label : null"
+    [attr.title]="item()?.link_style === 'icon' ? item()?.label : null">
+    @if (item()?.icon?.name && item()?.icon_position === 'left' && item()?.link_style !== 'icon') {
+    <recipe-icon [iconName]="item()?.icon?.name" [iconPrefix]="item()?.icon?.prefix || 'fas'"
+        [color]="item()?.icon?.color"></recipe-icon>
+    }
+    @if (item()?.link_style !== 'icon') {
+    {{ item()?.label }}
+    }
+    @if (item()?.link_style === 'icon') {
+    <recipe-icon [iconName]="item()?.icon?.name" [iconPrefix]="item()?.icon?.prefix || 'fas'"
+        [color]="item()?.icon?.color"></recipe-icon>
+    }
+
+    @if (item()?.icon?.name && item()?.icon_position === 'right' && item()?.link_style !== 'icon') {
+    <recipe-icon [iconName]="item()?.icon?.name" [iconPrefix]="item()?.icon?.prefix || 'fas'"
+        [color]="item()?.icon?.color"></recipe-icon>
+    }
+</a>
+} @else if (item()?.isExternal) {
+<a [ngClass]="[
+      item()?.link_style || 'link',
+      item()?.button_style ? item()?.link_style + '--' + item()?.button_style : '',
+    ]" [attr.href]="item()?.href" [target]="'_blank'" rel="noopener noreferrer"
+    [attr.aria-label]="item()?.link_style === 'icon' ? item()?.label : null"
+    [attr.title]="item()?.link_style === 'icon' ? item()?.label : null">
+    @if (item()?.icon?.name && item()?.icon_position === 'left' && item()?.link_style !== 'icon') {
+    <recipe-icon [iconName]="item()?.icon?.name" [iconPrefix]="item()?.icon?.prefix || 'fas'"
+        [color]="item()?.icon?.color"></recipe-icon>
+    }
+    @if (item()?.link_style !== 'icon') {
+    {{ item()?.label }}
+    }
+    @if (item()?.link_style === 'icon') {
+    <recipe-icon [iconName]="item()?.icon?.name" [iconPrefix]="item()?.icon?.prefix || 'fas'"
+        [color]="item()?.icon?.color"></recipe-icon>
+    }
+    @if (item()?.icon?.name && item()?.icon_position === 'right' && item()?.link_style !== 'icon') {
+    <recipe-icon [iconName]="item()?.icon?.name" [iconPrefix]="item()?.icon?.prefix || 'fas'"
+        [color]="item()?.icon?.color"></recipe-icon>
+    }
+</a>
+}
