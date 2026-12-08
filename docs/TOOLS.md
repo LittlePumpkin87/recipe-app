@@ -32,8 +32,7 @@ The Zenodo record states ODC-ODbL v1.0. That is the uploader's statement about
 their own compilation — the recipe texts belong to allrecipes.com and their
 authors.
 
-Consequences, in line with [Shipped starter recipes](DECISIONS.md#shipped-starter-recipes)
-and [Multi-user (V4)](DECISIONS.md#multi-user-v4):
+Consequences:
 
 - the data stays local and private; none of it enters this repository
 - no imported recipe ever becomes `visibility: PUBLIC`
@@ -126,8 +125,16 @@ Two notes for the importer:
 
 `ingredient-inventory.py` and `ingredient-coverage.py` built the ingredient
 catalog in `apps/api/prisma/ingredient-catalog.json` and keep it maintainable.
-Why the catalog exists and how it was built is in
-[DECISIONS.md](DECISIONS.md#data-model-decisions).
+The inventory counted every name the parser reads in `Ingredients_Raw`; the
+2,000 most frequent were grouped by hand into 1,201 entries with German names,
+which map 54 % of the recipes completely. To extend the catalog, run the
+coverage tool: it lists the names that block the most recipes.
+
+The rule for an entry is the shop shelf: a different product is a different
+entry (sugar, brown sugar and powdered sugar are three), and only spellings of
+the same product are merged (singular and plural, sizes, cutting instructions,
+US synonyms such as scallion and green onion). Brand names, egg yolk, egg white
+and citrus zest are entries of their own; US convenience products stay.
 
 `ingredient-inventory.py` and `allrecipes-csv-to-json.py` read the lines with
 `ingredient-parser-nlp` (MIT), which needs a virtual environment.

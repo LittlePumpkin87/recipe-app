@@ -15,7 +15,7 @@
 #
 # The status code is the contract, the error body is not: Nest sends
 # { statusCode, message, error }, ASP.NET Core sends RFC 9457 ProblemDetails.
-# A deliberate difference, see docs/DECISIONS.md.
+# A deliberate difference: a client reads the status, not the body.
 #
 # Three requests are named (# @name …). The name holds the parsed response body,
 # so later requests read {{newRecipe.id}} and no UUID has to be pasted by hand.

@@ -4,7 +4,7 @@ completely, and lists the most frequent names it does not know.
 
 A recipe counts as covered when every line resolves to a catalog entry. The
 names come from `Ingredient_Names`, written by allrecipes-csv-to-json.py. The
-two raw-line rules from docs/DECISIONS.md are applied (cans, "red pepper"); the
+two raw-line rules from docs/IMPORT.md are applied (cans, "red pepper"); the
 importer is the authoritative implementation, this is an estimate.
 """
 

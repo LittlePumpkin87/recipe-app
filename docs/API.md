@@ -48,9 +48,10 @@ finding *Römertopfbrot* is a nice-to-have; an ingredient list that grows a
 second `Öl` row is a data defect.
 
 The same split exists in the .NET API, one layer closer to the SQL: the recipe
-search uses `EF.Functions.ILike`, the ingredient search `EF.Functions.Like`. See
-[The reading endpoints](DECISIONS.md#the-reading-endpoints) for why the
-weaker operator is the right one on a normalized column.
+search uses `EF.Functions.ILike`, the ingredient search `EF.Functions.Like`.
+Both sides of the ingredient comparison are already lowercase, so `ILike` would
+only fold case a second time, by the database locale instead of the shared
+normalization.
 
 ## `POST /recipes`: one request, one transaction
 
@@ -157,8 +158,7 @@ leaves every recipe field `undefined`, and Prisma then sends no `UPDATE` for the
 recipe at all — a recipe whose flour went from one to two tablespoons would look
 untouched. Since 12 October 2026 two database triggers own the column, the
 second of which covers exactly this case by touching the parent recipe whenever
-a `recipe_ingredient` row changes. See
-[Second backend: ASP.NET Core](DECISIONS.md#second-backend-aspnet-core).
+a `recipe_ingredient` row changes.
 
 Replacing gives the join rows new ids on every edit. That is harmless as long as
 nothing points at a single row: the meal plan will point at recipes, the
@@ -191,8 +191,7 @@ name or the translation is taken in its language, Postgres
 refuses the insert, nothing of the write remains, Prisma raises error code `P2002`,
 and the service turns that into `409 Conflict`. The .NET backend follows the same
 rule against the same indexes; only the name of the refusal differs, where Npgsql
-reports SQLSTATE `23505` inside an EF Core `DbUpdateException` — see
-[The writing endpoints](DECISIONS.md#the-writing-endpoints).
+reports SQLSTATE `23505` inside an EF Core `DbUpdateException`.
 
 A lookup first would not save the catch, only add a query. Two requests for
 "Zwiebel" arriving together would both find nothing and both insert, and the

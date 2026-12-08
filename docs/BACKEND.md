@@ -17,9 +17,9 @@ npm install <pkg> -w api    # add a dependency to the API, not to the root
 ```
 
 There is no test runner at the moment. Jest came with the Nest scaffold and was
-removed before any real test existed; see
-[`deepmerge`: removed with Jest](DECISIONS.md#deepmerge-removed-with-jest). The
-runner is chosen with the first test ticket.
+removed before any real test existed, together with its unfixed `deepmerge`
+advisory. The runner is chosen with the first test ticket; Nest relies on
+`emitDecoratorMetadata`, so Vitest or `node:test` would need swc.
 
 Always pass `-w api` when installing. Because npm workspaces hoist packages
 into the root `node_modules`, an import can resolve successfully even though
@@ -50,8 +50,8 @@ The API is compiled to CommonJS. `apps/api/tsconfig.json` sets
 imports are written without a file extension.
 
 A doc block says what a declaration is or does, in one sentence — never why.
-The reasoning lives in the README, in `docs/` and in [DECISIONS.md](DECISIONS.md),
-so there is one version of it that cannot drift from a second copy in the code.
+The reasoning lives in the README and in `docs/`, so there is one version of it
+that cannot drift from a second copy in the code.
 A self-explanatory interface gets no block at all. Where a block exists, it sits
 directly above the declaration, not above the imports: TypeScript attaches the
 text to the symbol, so hovering `PrismaService` anywhere in the editor shows it
@@ -70,6 +70,24 @@ database `recipe_test`, host port 5433. It has to — `db:seed` sets
 `DATABASE_URL` to `config.testDb` from `package.json` and overrides whatever the
 job sets, so a service on any other port would leave `compare` without a
 database. The workflow needs no repository secrets.
+
+## Shared normalization test cases
+
+Ingredient names are normalized twice, in `apps/api/src/common/normalize-name.ts`
+and in the .NET `IngredientName.Normalize`. Both apply the same steps in the
+same order — NFC, runs of whitespace to one space, trim, lowercase — and both
+must produce these results:
+
+| Input | Expected | Guards against |
+|---|---|---|
+| `"ZWIEBEL"` | `zwiebel` | case |
+| `"  Zwiebel  "` | `zwiebel` | surrounding whitespace |
+| `"Crème  fraîche"` | `crème fraîche` | repeated whitespace |
+| `"Frühlingszwiebel"` with a decomposed `ü` (`u` + U+0308) | same as the composed spelling | missing NFC |
+| `"Öl"` | `öl` | lowercasing beyond ASCII |
+
+A diverging write side stores the same ingredient twice without the unique
+index noticing, so these cases are meant to run against both backends in CI.
 
 ## DTOs, mappers and validation
 
@@ -144,3 +162,30 @@ skipped, `null` is validated and rejected with a 400. `UpdateRecipeDto` is built
 with `PartialType(CreateRecipeDto, { skipNullProperties: false })` for the same
 reason — the option makes `PartialType` add that `@ValidateIf` rather than
 `@IsOptional` to every field it turns optional.
+
+## Dependency audits
+
+The root `package.json` pins two transitive packages with `overrides`, because a
+parent pins a vulnerable version exactly and no update can reach the fix:
+
+- `minimatch` `^11.0.4`, pulled by `@nestjs/cli`. Build tooling only; `npm run
+  build` is the check, since it is a major version jump.
+- `effect` `3.22.1`, pulled by `prisma` through `@prisma/config`
+  (GHSA-7589-6fvf-x4pw).
+
+Remove an override once the parent depends on the fixed version itself, and
+check each one after `npm update`: an override holds the version against every
+future update. `npm ls` may print `invalid` next to an overridden package; the
+install is still correct.
+
+`allowScripts` lists the packages that may run install scripts, each pinned to
+the version whose script was read. After an update, `npm install-scripts ls`
+lists it again; read the new script, then `npm install-scripts approve <pkg>`.
+
+Never run `npm audit fix --force`: it downgrades `prisma` to 6.x. `npm audit
+--omit=dev` is unreliable in a workspaces monorepo; `npm ls <package>` shows
+whether a finding reaches the application or only build tooling.
+
+On the .NET side `RecipeApi.csproj` sets `NuGetAudit` to `true` and
+`NuGetAuditMode` to `all`, so every restore checks transitive packages too. On demand:
+`dotnet list package --vulnerable --include-transitive`.

@@ -16,8 +16,7 @@
 > suggestions and deriving a shopping list from them.**
 >
 > A private project for a single household to begin with: no multi-tenancy, no public
-> sign-up. Opening it up as a multi-user application is the long-term plan and is already
-> designed — see [Multi-user (V4)](docs/DECISIONS.md#multi-user-v4).
+> sign-up. Opening it up as a multi-user application is the long-term plan (V4).
 >
 > It is also a learning project for backend development, which is why the V1 API exists
 > **twice**: once in NestJS, once in ASP.NET Core, against the same PostgreSQL database and
@@ -54,7 +53,7 @@ Under development. See [Roadmap](#roadmap) for what is and is not implemented.
 | -------------- | ---------------------------------------------- |
 | Backend        | NestJS, TypeScript                             |
 | ORM            | Prisma                                         |
-| Second backend | ASP.NET Core, C#, EF Core — same API, optional, [see decisions](docs/DECISIONS.md#second-backend-aspnet-core) |
+| Second backend | ASP.NET Core, C#, EF Core — same API, optional       |
 | Database       | PostgreSQL 18                                  |
 | Frontend       | Angular with SSR, standalone components, Tailwind CSS |
 | Runtime        | Docker Compose                                 |
@@ -187,8 +186,7 @@ Do not use `openssl rand -base64`, whose alphabet includes `+`, `/` and `=`.
 
 This is an npm workspaces monorepo. Every folder under `apps/` is a workspace.
 The frontend is a single Angular application, neither a library nor an Angular
-multi-project workspace. The reasons are in
-[docs/DECISIONS.md](docs/DECISIONS.md#one-angular-application-inside-the-npm-workspace).
+multi-project workspace, see [docs/FRONTEND.md](docs/FRONTEND.md#workspace).
 
 ```
 .
@@ -334,24 +332,20 @@ title, mobile friendly, WCAG AA.
 
 **V2** — random weekly suggestions, meal plan, shopping list. Also where
 validation in the .NET backend is revisited: V1 uses DataAnnotations, and
-FluentValidation is the planned replacement once the rules grow. See
-[Validation](docs/DECISIONS.md#validation).
+FluentValidation is the planned replacement once the rules grow.
 
 **V3** — recipe import from URLs via schema.org metadata.
 
-**V4** — multi-user operation. Designed, deliberately not built. See
-[Multi-user (V4)](docs/DECISIONS.md#multi-user-v4).
+**V4** — multi-user operation. Designed, deliberately not built.
 
 **Later** — tags (vegetarian, quick, oven dish) and nutrition figures, both
-usable as filters for the random suggestions. See [Nutrition](docs/DECISIONS.md#nutrition). A
-photo per recipe, see [Recipe images](docs/DECISIONS.md#recipe-images).
+usable as filters for the random suggestions, and a photo per recipe.
 
 **Build order within V1.** The API gets a second implementation before the
 application gets a frontend: the NestJS API is finished first, then rebuilt in
 ASP.NET Core, then the Angular frontend follows, and finally Docker Compose.
 The CI pipeline that builds both backends and runs the same requests against
 each already exists, see [CI](docs/BACKEND.md#ci).
-See [Second backend: ASP.NET Core](docs/DECISIONS.md#second-backend-aspnet-core).
 
 ## 📄 License
 
@@ -369,12 +363,14 @@ page will link to the repository once there are pages.
 
 | File | Contents |
 |---|---|
-| [docs/BACKEND.md](docs/BACKEND.md) | NestJS workspace and code conventions, CI, DTOs, mappers and validation |
+| [docs/BACKEND.md](docs/BACKEND.md) | NestJS workspace and code conventions, CI, shared normalization tests, DTOs, mappers and validation, dependency audits |
 | [docs/FRONTEND.md](docs/FRONTEND.md) | Angular workspace: development server, build, server-side rendering, code generation, tests |
 | [docs/DATABASE.md](docs/DATABASE.md) | Naming convention, Prisma and migrations, seeding, Prisma Studio, the database container, timestamps, pitfalls, backups |
 | [docs/API.md](docs/API.md) | How the endpoints work: the two searches, `POST`, `PATCH` and `DELETE /recipes`, duplicate handling |
 | [docs/IMPORT.md](docs/IMPORT.md) | Bulk import of the allrecipes data: steps, counters, how a line is read, what gets skipped |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Every design decision, including the alternatives that were rejected and why — data model, the second backend, nutrition, images, multi-user, and the accepted audit findings |
 | [docs/TOOLS.md](docs/TOOLS.md) | Where imported recipe data comes from, its licence, how to reproduce the converted file, the ingredient catalog tools and the CI compare script |
 | [requests.http](requests.http) | Example requests, runnable against either backend |
 | [http-client.env.json](http-client.env.json) | The two httpYac environments `requests.http` runs in |
+
+Design decisions are recorded in the closing comment of the issue they belong
+to and labelled `decision`.

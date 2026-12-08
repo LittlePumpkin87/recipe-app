@@ -113,7 +113,7 @@ confirmation, the script refuses to run unless `DATABASE_URL` points at
 **It is not a delivery mechanism.** A handful of recipes is enough, because
 their only job is to prove that a shared ingredient resolves to a single
 `ingredient` row. Real recipes arrive through `POST /recipes`, the [bulk import](IMPORT.md)
-and, from V3, the URL importer — see [Shipped starter recipes](DECISIONS.md#shipped-starter-recipes).
+and, from V3, the URL importer.
 
 Before the recipes, the seed loads the ingredient catalog
 (`apps/api/prisma/ingredient-catalog.json`, 1,201 entries) through the same

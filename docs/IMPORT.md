@@ -73,8 +73,7 @@ English aliases once into a map, alias → ingredient id. The catalog cannot
 change during the run, so every recipe is resolved in memory, without a query
 per line. A recipe with one line that matches no alias counts as `unknown` and
 is not written. `POST /recipes` and `PATCH /recipes/:id` are not affected: they
-still create an ingredient they do not know. See
-[Data model decisions](DECISIONS.md#data-model-decisions).
+still create an ingredient they do not know.
 
 **How a line is read.** The ingredient name comes from `Ingredient_Names`, which
 the converter fills with `ingredient-parser-nlp` (see

@@ -6,8 +6,9 @@ Angular application.
 ## Workspace
 
 The frontend is an npm workspace named `frontend`, generated with Angular CLI
-22.3.0. It is a single Angular application, not a library; see
-[One Angular application inside the npm workspace](DECISIONS.md#one-angular-application-inside-the-npm-workspace).
+22.3.0. It is a single Angular application, not a library, and Angular's
+multi-project layout (`projects/`) is not used: the npm workspaces already make
+the repository a monorepo.
 Component selectors start with `recipe-`, set as `prefix` in
 `apps/frontend/angular.json`. Run its scripts from the repository root using
 the `-w` flag:
