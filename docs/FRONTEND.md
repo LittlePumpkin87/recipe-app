@@ -8,7 +8,9 @@ Angular application.
 The frontend is an npm workspace named `frontend`, generated with Angular CLI
 22.3.0. It is a single Angular application, not a library; see
 [One Angular application inside the npm workspace](DECISIONS.md#one-angular-application-inside-the-npm-workspace).
-Run its scripts from the repository root using the `-w` flag:
+Component selectors start with `recipe-`, set as `prefix` in
+`apps/frontend/angular.json`. Run its scripts from the repository root using
+the `-w` flag:
 
 ```bash
 npm run start -w frontend        # development server on http://localhost:4200/
@@ -49,5 +51,7 @@ npm run ng -w frontend -- generate --help    # list every schematic
 
 ## Tests
 
-Unit tests run with Vitest, which came with the Angular CLI scaffold. The CLI
-ships no end-to-end test framework; none is set up.
+Unit tests run with Vitest, which came with the Angular CLI scaffold. There is
+no test yet: the scaffold's `app.spec.ts` was removed, and tests are written
+once the components exist. The CLI ships no end-to-end test framework; none is
+set up.

@@ -422,10 +422,17 @@ and with it sanitising — happens once, in Angular, where the DOM is actually
 produced.
 
 Two further consequences fall out in the project's favour. The renderer can be
-limited to bold, lists and links and made to drop headings, so a recipe body
-cannot break the page's heading outline and the WCAG AA requirement survives
-contact with user input. And unrendered Markdown is still readable prose, where
-unrendered HTML is markup.
+limited to headings, bold, lists and links, and it shifts every heading below
+the page's own levels, so a recipe body cannot break the page's heading outline
+and the WCAG AA requirement survives contact with user input. And unrendered
+Markdown is still readable prose, where unrendered HTML is markup.
+
+Headings were dropped at first and are shifted since 8 December 2026. A recipe
+needs sub-headings inside its instructions ("Teig", "Füllung"), and showing them
+as bold text would look like a heading without being one for a screen reader.
+On the detail page the instructions sit under an `<h2>`, so `# Teig` becomes an
+`<h3>` and `## Füllung` an `<h4>`. The same component renders the preview in the
+recipe form.
 
 The editor is a `<textarea>` with a small toolbar and a preview (Sprint 8), not a
 WYSIWYG component. Recipe *steps* as their own table remain a V2 ticket and are a

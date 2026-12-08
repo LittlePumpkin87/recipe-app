@@ -162,6 +162,16 @@ users need an alternative; this project uses
 DotRush (`nromanov.dotrush` on Open VSX),
 which brings its own Roslyn-based language server.
 
+### Running the frontend
+
+```bash
+npm run start -w frontend
+```
+
+The Angular development server listens on `http://localhost:4200` and reloads
+on every change. It does not talk to the API yet; that connection is still
+open (#48). All frontend commands are listed in [docs/FRONTEND.md](docs/FRONTEND.md).
+
 ### A note on the password
 
 `DATABASE_URL` is a URI, in which `:`, `@`, `/`, `?` and `#` carry structural
@@ -241,7 +251,7 @@ npm run db:read        # .env         re-scaffold the EF Core models, reads the 
 ```
 
 Builds run directly: `npm run build -w api` for NestJS, `dotnet build
-apps/api-dotnet` for ASP.NET Core.
+apps/api-dotnet` for ASP.NET Core, `npm run build -w frontend` for Angular.
 
 The `recipe_test` scripts set `DATABASE_URL` from the `config.testDb` field in
 `package.json` in front of the command. A variable that is already set wins
@@ -262,7 +272,7 @@ database volumes.
 the workspace: `npm run import:allrecipes -w api`, see [docs/IMPORT.md](docs/IMPORT.md).
 
 Workspace scripts, code conventions, CI and validation are described in
-[docs/BACKEND.md](docs/BACKEND.md).
+[docs/BACKEND.md](docs/BACKEND.md), the frontend's in [docs/FRONTEND.md](docs/FRONTEND.md).
 
 ## 🗄️ Data model
 
@@ -350,8 +360,8 @@ Copyright (C) 2026 Little Pumpkin Design (Jennifer Roob)
 Licensed under the GNU Affero General Public License v3.0 — see [LICENSE](LICENSE).
 
 Section 13 of the AGPL requires that anyone interacting with the software over a
-network be offered a link to its source. There is no user interface yet; the
-link will be part of the frontend from the moment one exists.
+network be offered a link to its source. The frontend has no pages yet; every
+page will link to the repository once there are pages.
 
 ---
 
