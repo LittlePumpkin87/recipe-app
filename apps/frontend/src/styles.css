@@ -1,3 +1,18 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+
+/* Design Tokens */
+
+:root {
+  --color-background-primary: #bda79d;
+  --color-background-primary-transparent: #bda79def;
+  --color-background-secondary: #61928f;
+  --color-background-accent: #bda79d;
+  --color-secondary: #143d3a;
+  --color-primary: #3D2214;
+  --color-accent: #61928f;
+  --color-text-light: #faf6f0;
+  --color-text-dark: #3d2214;
+  --color-shadow: var(--color-text-dark);
+}

@@ -21,6 +21,7 @@
     "@angular/router": "^22.3.0",
     "@angular/ssr": "^22.3.0",
     "express": "^5.1.0",
+    "pumpkin-library": "https://github.com/LittlePumpkin87/pumpkin-library/releases/download/v0.0.3/pumpkin-library-0.0.3.tgz",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

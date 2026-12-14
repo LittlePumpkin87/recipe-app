@@ -15,6 +15,7 @@
     "db:read": "dotnet ef dbcontext scaffold \"Name=ConnectionStrings:Default\" Npgsql.EntityFrameworkCore.PostgreSQL --project apps/api-dotnet --context RecipeDbContext --context-dir Data --output-dir Models --no-onconfiguring --table recipe --table ingredient --table ingredient_alias --table recipe_ingredient --force",
     "start:nest": "DATABASE_URL=$npm_package_config_testDb npm run start:dev -w api",
     "start:dotnet": "DATABASE_URL=$npm_package_config_testDb dotnet run --project apps/api-dotnet",
+    "start:frontend": "npm run start -w frontend",
     "db:test": "docker compose up -d --wait db-test && DATABASE_URL=$npm_package_config_testDb npm run db:deploy",
     "db:seed": "DATABASE_URL=$npm_package_config_testDb npm exec -w api -- prisma db seed",
     "db:migrate": "DATABASE_URL=$npm_package_config_testDb npm exec -w api -- prisma migrate dev",
