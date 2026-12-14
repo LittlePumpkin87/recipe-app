@@ -5,14 +5,14 @@
 /* Design Tokens */
 
 :root {
-  --color-background-primary: #bda79d;
-  --color-background-primary-transparent: #bda79def;
-  --color-background-secondary: #61928f;
-  --color-background-accent: #bda79d;
+  --color-background-primary: #faf6f0;
+  --color-background-primary-transparent: #faf6f0ef;
+  --color-background-secondary: #bda79d;
+  --color-background-accent: #7d5a48;
   --color-secondary: #143d3a;
-  --color-primary: #3D2214;
-  --color-accent: #61928f;
+  --color-primary: #3d2214;
+  --color-accent: #1a8f80;
   --color-text-light: #faf6f0;
-  --color-text-dark: #3d2214;
-  --color-shadow: var(--color-text-dark);
+  --color-text-dark: var(--color-primary);
+  --color-shadow: var(--color-accent);
 }
