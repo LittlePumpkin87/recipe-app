@@ -5,8 +5,7 @@ The endpoint list is in the [README](../README.md#-api-endpoints). This file exp
 ## How the two searches differ
 
 Both search endpoints take `?search=` and both match on a substring, but they
-compare against different columns, and the reason is worth knowing before
-copying one into the other.
+compare against different columns.
 
 `GET /recipes?search=` filters on `recipe.title`, which stores the display form.
 There is no second column to compare against, so the query asks Postgres to
@@ -16,25 +15,12 @@ ignore case with `mode: 'insensitive'` — Prisma turns that into `ILIKE`.
 the term, and pushes the term through the same `normalizeIngredientName` that
 wrote the column.
 Both sides are lowercase, trimmed and NFC-normalized by the time they meet, so
-no `mode` is needed. It is also the more correct of the two: `ILIKE` handles
-case, but not an `ö` that arrived as `o` plus a combining diaeresis — a real
-possibility with text pasted from elsewhere.
+no `mode` is needed.
 
 The result is **ordered by usage** (#33): the number of `recipe_ingredient`
 lines pointing to the ingredient, most first, then `nameNormalized`, then
-`language`. The third key is needed because `nameNormalized` alone is not
-unique: the catalog's "paprika" (EN, the powder) and a recipe's "Paprika" (DE,
-the vegetable) share the key "paprika". On such a tie Postgres returns the rows
-in no defined order, and the two backends got them in opposite order (compare in
-CI, 8 December 2026). With `language` the three keys are unique, because
-(`nameNormalized`, `language`) is the table's unique index. An enum sorts in the
-order it is declared, so `DE` comes before `EN`. With the import's 46,000 recipes an alphabetical list put rare
-ingredients first, and a short term like "öl" matches more aliases than the
-limit of 20 holds. Lines are counted, not distinct recipes: an ingredient used
-twice in one recipe (Öl in Langos) counts twice. That is rare enough not to
-matter for a sort order, and both ORMs express a line count directly — Prisma
-as `_count` on the relation, EF Core as `.Count` on the navigation — while a
-distinct count would need raw SQL in Prisma.
+`language` (`DE` before `EN`), so both backends return the same order. Lines
+are counted, not distinct recipes.
 
 The rule that follows: **compare normalized values, display one of the four
 names.** The search, `POST /ingredients` and the lookup inside `POST /recipes`
@@ -43,15 +29,8 @@ search reads the aliases of both languages (#44), so "Salz" and "salt" find the
 same catalog entry. The API returns all four names; the frontend picks the
 one for its language, falling back to the other number when one form is missing.
 
-Recipe titles have no normalized column and do not need one. `?search=roemer`
-finding *Römertopfbrot* is a nice-to-have; an ingredient list that grows a
-second `Öl` row is a data defect.
-
-The same split exists in the .NET API, one layer closer to the SQL: the recipe
-search uses `EF.Functions.ILike`, the ingredient search `EF.Functions.Like`.
-Both sides of the ingredient comparison are already lowercase, so `ILike` would
-only fold case a second time, by the database locale instead of the shared
-normalization.
+The .NET API does the same: the recipe search uses `EF.Functions.ILike`, the
+ingredient search `EF.Functions.Like`.
 
 ## `POST /recipes`: one request, one transaction
 
@@ -94,21 +73,10 @@ caller chooses its own `include` or `select`. Prisma derives the result type
 from that argument: `create()` includes the ingredient lines for the mapper, the
 importer selects only the `id`.
 
-All of it runs in **one transaction**. The ingredients are written first, the
-recipe and its join rows last, so the case that matters is a failure in between:
-a dropped connection or a restart must not leave a freshly created ingredient
-behind without a recipe. Every call inside the `$transaction` callback goes
-through `transactionClient`. A single `this.prisma.` call in there would run on
-a different connection, commit on its own and survive the rollback — and every
-successful request would look exactly the same, which is why it has to be
-tested with a failure.
-
-That test was done by hand: with a temporary `throw` between the ingredient loop
-and `recipe.create`, a request containing a new ingredient answers `500` and
-leaves neither the ingredient nor the recipe in the database. Nest answers a
-plain `Error` with a generic `Internal server error` on purpose, since its
-message may contain internals; the message and stack trace appear only in the
-server log.
+All of it runs in **one transaction**: the ingredients first, the recipe and its
+join rows last. If anything fails, nothing is written. Every call inside the
+`$transaction` callback goes through `transactionClient`; a `this.prisma.` call
+in there would commit on its own.
 
 On success the response is `201` with the same shape as `GET /recipes/:id`. The
 mapper runs after the commit, outside the transaction.
@@ -116,27 +84,18 @@ mapper runs after the commit, outside the transaction.
 **Aliases decide, in both backends.** `resolveIngredientIds` (Nest) and
 `ResolveIngredientsAsync` (.NET), shared by `POST /recipes` and
 `PATCH /recipes/:id`, look up `ingredient_alias` only; `nameNormalized` is the
-row's key, not a search column. Nest asks once per name with `findUnique`, .NET
-asks once for all names of the request and loads each alias's ingredient with
-`Include`. Two requests that create the same new name at the same moment both
-find no alias; the second then fails on the unique index with a 500. For one
-household that is accepted. There is deliberately no endpoint for managing
-aliases.
+row's key, not a search column. A line may carry an `ingredientId` (#44): if its
+name is not an alias yet, it becomes an alias of that ingredient; if it already
+points to another ingredient, the answer is `409`. Two requests that create the
+same new name at the same moment: the second fails with a `500`.
 
 ## `DELETE /recipes/:id`: one statement, no transaction
 
-Deleting a recipe touches two tables and still needs no transaction. The foreign
-key from `recipe_ingredient` to `recipe` is declared `ON DELETE CASCADE`, so
-Postgres removes the join rows as part of the same `DELETE` statement, and a
-single statement is always all or nothing. `POST /recipes` needs `$transaction`
-because it sends several statements in a row; this endpoint sends one. The
-ingredients themselves stay — the cascade only runs from a recipe to its lines.
+The foreign key from `recipe_ingredient` to `recipe` is `ON DELETE CASCADE`, so
+one `DELETE` removes the recipe and its ingredient lines. The ingredients stay.
 
-The service deletes without looking first, for the same reason `POST
-/ingredients` inserts without looking first: a missing row surfaces as Prisma
-error `P2025` and becomes a `404`. A successful delete answers `204 No Content`,
-since the client already knows which recipe it removed. A second `DELETE` on the
-same id answers `404`.
+The service deletes without looking first: a missing row raises Prisma error
+`P2025` and becomes a `404`. A successful delete answers `204 No Content`.
 
 ## `PATCH /recipes/:id`: fields in place, ingredient list replaced
 
@@ -153,33 +112,16 @@ deletes every `recipe_ingredient` row of the recipe and writes the new list,
 positions again taken from the index. An ingredient that dropped out of the list
 is unlinked, not deleted; it stays in `ingredient` for other recipes.
 
-`updated_at` is not set by the service. A request carrying only `ingredients`
-leaves every recipe field `undefined`, and Prisma then sends no `UPDATE` for the
-recipe at all — a recipe whose flour went from one to two tablespoons would look
-untouched. Since 12 October 2026 two database triggers own the column, the
-second of which covers exactly this case by touching the parent recipe whenever
-a `recipe_ingredient` row changes.
+`updated_at` is set by database triggers, also when only the ingredient list
+changes. Replacing gives the join rows new ids on every edit.
 
-Replacing gives the join rows new ids on every edit. That is harmless as long as
-nothing points at a single row: the meal plan will point at recipes, the
-shopping list at ingredients, nutrition figures at either. Should that change,
-the rows already carry their own `id`, so a line-by-line comparison would change
-the API and the service, not the schema.
-
-**The order inside the transaction matters.** The recipe update runs first. For
-an unknown id it raises `P2025` before anything has been written, and the
-service answers `404`. Resolving the ingredients first would create ingredients
-for a recipe that does not exist, and inserting the join rows would then fail on
-the foreign key with `P2003` — rolled back all the same, but answered with a
-`500`. Prisma checks the row even when `data` is empty, so a request carrying
-only `ingredients` answers `404` for an unknown id as well. The `catch` sits
-around the whole `$transaction`, never inside the
-callback: an error caught in there would let the callback finish normally, and
-Prisma would commit.
+**The order inside the transaction matters.** The recipe update runs first, so
+an unknown id answers `404` before anything is written, also for a request that
+carries only `ingredients`. The `catch` sits around the whole `$transaction`,
+never inside the callback, or Prisma would commit.
 
 On success the response is `200` with the updated recipe, read with
-`findUniqueOrThrow` at the end of the transaction — a query that already sees
-the transaction's own, not yet committed writes.
+`findUniqueOrThrow` at the end of the transaction.
 
 ## Duplicates: let the constraint decide
 
@@ -193,13 +135,7 @@ and the service turns that into `409 Conflict`. The .NET backend follows the sam
 rule against the same indexes; only the name of the refusal differs, where Npgsql
 reports SQLSTATE `23505` inside an EF Core `DbUpdateException`.
 
-A lookup first would not save the catch, only add a query. Two requests for
-"Zwiebel" arriving together would both find nothing and both insert, and the
-second would still hit the index — as an unhandled 500. The index is the only
-check that holds when requests overlap, so it is the only check.
-`POST /recipes` relies on the same index for the ingredients it creates.
-
-Two consequences worth knowing:
+`POST /recipes` relies on the same indexes for the ingredients it creates.
 
 - **The first spelling wins.** `" ZWIEBEL "` and `"Zwiebel"` normalize to the
   same value, so whichever arrives second is refused, and the ingredient keeps

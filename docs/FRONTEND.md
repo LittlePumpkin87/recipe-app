@@ -40,6 +40,30 @@ Which route is rendered when is set in `src/app/app.routes.server.ts`. At the
 moment every route (`**`) is prerendered: its HTML is produced once at build
 time, not on every request.
 
+## Calling the API
+
+The app calls the API on its own origin under `/api`, e.g. `/api/recipes`.
+During development the dev server forwards these requests to the NestJS API on
+`http://localhost:3000` and strips the `/api` prefix. The rule is in
+`apps/frontend/proxy.conf.json`, registered as `proxyConfig` under `serve` in
+`angular.json`. To develop against the .NET API, change `target` there. Once
+the app runs under Docker Compose, nginx will take over this role.
+
+## Services and mappers
+
+| Service | Holds |
+|---|---|
+| `RecipeService` | `/api/recipes` |
+| `IngredientService` | `/api/ingredients` |
+| `NavigationService` | every link list of the app, as constants |
+| `LanguageService` | the current language, stored in a cookie so the server renders in it |
+
+- Services read with `httpResource` and write with `HttpClient`.
+- Services return API data as it arrives. Each component has its own mapper
+  that turns it into the component's input; for a library component, that is
+  the library's interface.
+- Both backends return the same success bodies, so one mapper serves both.
+
 ## Component library
 
 Components that other projects use as well come from `pumpkin-library`, a

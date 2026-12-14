@@ -45,7 +45,10 @@ Free, ad-free, no account required, running on hardware you own.
 
 ## 📊 Status
 
-Under development. See [Roadmap](#roadmap) for what is and is not implemented.
+Under development: the API and the bulk import work, the frontend has no pages
+yet, and Docker Compose starts only the databases. The setup below is for
+development on your own machine; no endpoint has a login. See
+[Roadmap](#roadmap) for what comes next.
 
 ## 🧱 Tech stack
 
@@ -63,17 +66,17 @@ Under development. See [Roadmap](#roadmap) for what is and is not implemented.
 - Node.js 24 (see `.nvmrc`)
 - .NET SDK 10 (see `global.json`) — only for the second backend
 - Docker with Compose v2
-- Python 3 with a venv — only for the ingredient catalog tools, see
-  [docs/TOOLS.md](docs/TOOLS.md)
+- Python 3 with `venv` (on Debian/Ubuntu the package `python3-venv`) — only
+  for the [bulk import](docs/IMPORT.md) and the catalog tools
 - Optionally a PostgreSQL client (`postgresql-client`, DBeaver, pgAdmin) to
   connect to the database from the host
 
 ## 🚀 Getting started
 
 ```bash
-# For Web connection
+# HTTPS
 git clone https://github.com/LittlePumpkin87/recipe-app
-# For SSH connection
+# or SSH
 git clone git@github.com:LittlePumpkin87/recipe-app.git
 
 cd recipe-app
@@ -81,12 +84,13 @@ cd recipe-app
 # 1. Create your environment file
 cp .env.example .env
 
-# 2. Generate a database password and put it into BOTH POSTGRES_PASSWORD
-#    and the password part of DATABASE_URL in .env
+# 2. Generate a database password and put it into .env twice:
+#    after POSTGRES_PASSWORD= and in DATABASE_URL in place of SET_YOUR_PASSWORD
 openssl rand -hex 32
 
-# 3. Install dependencies
+# 3. Install dependencies and generate the Prisma client
 npm install
+npm run db:generate
 
 # 4. Start the database and create its tables
 npm run db:up
@@ -104,18 +108,26 @@ npm run start:nest
 
 The API listens on `http://localhost:3000`.
 
-There are two databases. `recipe` (container `db`, port 5432) holds real data
-such as the [bulk import](docs/IMPORT.md); `recipe_test` (container `db-test`,
-port 5433) holds the development data. Every script used only during
-development — `start:*`, `db:seed`, `db:migrate`, `db:studio`, `compare` —
-runs against `recipe_test`, so none of them can empty `recipe`. See
-[Two databases](docs/DATABASE.md#two-databases).
+Use `-hex` for the password, not `-base64`: it is part of `DATABASE_URL`, where
+`/`, `@` and `:` would break the URL.
 
-Step 4 is the one that is easy to miss: `db:up` alone leaves you with a running
-but completely empty database. See [Prisma and migrations](docs/DATABASE.md#prisma-and-migrations)
-for what `db:deploy` does and why Prisma runs from inside `apps/api` (the
-`db:*` scripts change into it for you). All root scripts are listed in the
-Scripts section below.
+There are two databases. `recipe` (container `db`, port 5432) holds your own
+data and the [bulk import](docs/IMPORT.md). `recipe_test` (container `db-test`,
+port 5433) holds development data: `start:*`, `db:seed`, `db:migrate`,
+`db:studio` and `compare` use it, and `db:seed` and `compare` empty it on every
+run. See [Two databases](docs/DATABASE.md#two-databases).
+
+**Anything created while `start:nest` runs is gone after the next seed.** To
+work with your own data, build the API and run it against `recipe`:
+
+```bash
+npm run build -w api
+npm run serve:nest
+```
+
+`db:up` alone leaves an empty database; `db:deploy` in step 4 creates the
+tables, see [Prisma and migrations](docs/DATABASE.md#prisma-and-migrations).
+All root scripts are listed in the Scripts section below.
 
 Verify that both databases are up:
 
@@ -123,14 +135,23 @@ Verify that both databases are up:
 docker compose ps          # db and db-test should report "healthy"
 ```
 
+### After `git pull`
+
+```bash
+npm install            # new or updated dependencies
+npm run db:generate    # Prisma client for the current schema
+npm run db:deploy      # new migrations for recipe
+npm run db:test        # new migrations for recipe_test
+```
+
+Then restart the API.
+
 ### Running the .NET backend instead
 
 The second backend serves the same endpoints from the same database. Only one of
-them runs at a time. Steps 1 to 6 above still apply — the databases and their
-tables are shared, and Prisma owns the schema either way. Node.js is therefore needed
-for the .NET backend too: Prisma applies the migrations, and the seed and the
-ingredient catalog are loaded by TypeScript scripts. The .NET API itself runs
-without it.
+them runs at a time. Steps 1 to 6 above still apply: Prisma owns the schema, and
+the seed and the ingredient catalog are loaded by TypeScript scripts, so Node.js
+is needed for the .NET backend too.
 
 ```bash
 npm run start:dotnet
@@ -144,48 +165,30 @@ takes `{{host}}` from `http-client.env.json`, which defines two environments,
 switch and send the requests from there.
 
 Run `npm run db:seed` before a full pass: the requests expect the development
-data, and a second pass would otherwise hit 409 on ingredients the first one
-created.
+data. Do not add a `@host` line to `requests.http`; it would override the
+environment.
 
-The file deliberately has no `@host` line: a variable defined in the `.http`
-file overrides the environment, and `--var` on the command line does not win
-against it either when `--all` is used, as `npm run compare` does.
+The port lives in `apps/api-dotnet/Properties/launchSettings.json`, which only
+`dotnet run` reads; a container takes `ASPNETCORE_URLS` instead.
 
-The port lives in `apps/api-dotnet/Properties/launchSettings.json`. That file is
-read by `dotnet run` only — a container ignores it and takes `ASPNETCORE_URLS`
-instead.
-
-**Editor support.** The Microsoft C# extension is not available on Open VSX,
-because its licence restricts it to official Visual Studio Code builds. VSCodium
-users need an alternative; this project uses
-DotRush (`nromanov.dotrush` on Open VSX),
-which brings its own Roslyn-based language server.
+**Editor support.** The Microsoft C# extension is not available on Open VSX.
+VSCodium users can use DotRush (`nromanov.dotrush` on Open VSX).
 
 ### Running the frontend
 
 ```bash
-npm run start -w frontend
+npm run start:frontend
 ```
 
 The Angular development server listens on `http://localhost:4200` and reloads
-on every change. It does not talk to the API yet; that connection is still
-open (#48). All frontend commands are listed in [docs/FRONTEND.md](docs/FRONTEND.md).
+on every change. It forwards requests under `/api` to the NestJS API on port
+3000, so start that first; no page shows data yet. All frontend commands are
+listed in [docs/FRONTEND.md](docs/FRONTEND.md).
 
 Shared components such as icons and links come from `pumpkin-library`, a
 separate repository. `npm install` downloads it from a GitHub release; how to
 update it and how the app supplies its colors is described in
 [docs/FRONTEND.md](docs/FRONTEND.md#component-library).
-
-### A note on the password
-
-`DATABASE_URL` is a URI, in which `:`, `@`, `/`, `?` and `#` carry structural
-meaning. A password containing any of them breaks the connection string unless
-it is percent-encoded — and then the same secret would have to be written in
-two different spellings inside `.env`.
-
-Generating the password with `openssl rand -hex 32` avoids this: hex output
-contains only `0-9a-f`, so the identical literal can be used in both places.
-Do not use `openssl rand -base64`, whose alphabet includes `+`, `/` and `=`.
 
 ## 📁 Repository layout
 
@@ -240,7 +243,7 @@ The comment names the database each one uses:
 npm run db:up          # recipe       start the Postgres container
 npm run db:deploy      # recipe       prisma migrate deploy
 npm run db:backup      # recipe       pg_dump into backup.sql (gitignored)
-npm run db:restore     # recipe       load backup.sql into an empty database
+npm run db:restore     # recipe       load backup.sql into a database without tables
 npm run db:test        # recipe_test  start the test container, then migrate deploy
 npm run db:migrate     # recipe_test  prisma migrate dev; add a name with: -- --name <name>
 npm run db:seed        # recipe_test  wipe and rewrite the development data
@@ -248,6 +251,7 @@ npm run db:studio      # recipe_test  prisma studio
 npm run start:nest     # recipe_test  NestJS in watch mode, port 3000
 npm run start:dotnet   # recipe_test  ASP.NET Core, port 5000
 npm run compare        # recipe_test  seed, send requests.http to both backends, compare
+npm run start:frontend # none         Angular development server, port 4200
 npm run serve:nest     # .env         run the NestJS build from dist/, no watch
 npm run serve:dotnet   # .env         run the .NET build without rebuilding
 npm run db:generate    # none         prisma generate (the client is gitignored)
@@ -257,12 +261,10 @@ npm run db:read        # .env         re-scaffold the EF Core models, reads the 
 Builds run directly: `npm run build -w api` for NestJS, `dotnet build
 apps/api-dotnet` for ASP.NET Core, `npm run build -w frontend` for Angular.
 
-The `recipe_test` scripts set `DATABASE_URL` from the `config.testDb` field in
-`package.json` in front of the command. A variable that is already set wins
-over the `.env` file in Prisma, the seed, NestJS and ASP.NET Core alike, so no
-code knows about the test database. `.env` means `recipe`, unless
-`DATABASE_URL` is set in the shell, as CI does. `db:migrate` writes the
-migration against `recipe_test`; `recipe` gets it with `db:deploy`.
+The `recipe_test` scripts put `DATABASE_URL` from `config.testDb` in
+`package.json` in front of the command; a variable that is already set wins
+over `.env` everywhere. Without it, `.env` means `recipe`. `db:migrate` writes
+the migration against `recipe_test`; `recipe` gets it with `db:deploy`.
 
 `start:*` is for development, `serve:*` runs the last build, as CI
 does. Stopping a container, opening a SQL shell and sending single requests
@@ -280,9 +282,8 @@ Workspace scripts, code conventions, CI and validation are described in
 
 ## 🗄️ Data model
 
-Four models and two enums (`Unit`, `Language`). The join table carries the amount, the unit and three
-presentation fields in addition to the relation, which is why it is written out
-explicitly rather than left to Prisma's implicit many-to-many.
+Four models and two enums (`Unit`, `Language`). The join table carries the
+amount, the unit and three presentation fields in addition to the relation.
 
 ```mermaid
 erDiagram
@@ -336,9 +337,8 @@ same, against the same unique indexes. The full walkthrough is in
 **V1** — recipe CRUD, central ingredient list without duplicates, search by
 title, mobile friendly, WCAG AA.
 
-**V2** — random weekly suggestions, meal plan, shopping list. Also where
-validation in the .NET backend is revisited: V1 uses DataAnnotations, and
-FluentValidation is the planned replacement once the rules grow.
+**V2** — random weekly suggestions, meal plan, shopping list; FluentValidation
+in the .NET backend.
 
 **V3** — recipe import from URLs via schema.org metadata.
 
@@ -347,11 +347,9 @@ FluentValidation is the planned replacement once the rules grow.
 **Later** — tags (vegetarian, quick, oven dish) and nutrition figures, both
 usable as filters for the random suggestions, and a photo per recipe.
 
-**Build order within V1.** The API gets a second implementation before the
-application gets a frontend: the NestJS API is finished first, then rebuilt in
-ASP.NET Core, then the Angular frontend follows, and finally Docker Compose.
-The CI pipeline that builds both backends and runs the same requests against
-each already exists, see [CI](docs/BACKEND.md#ci).
+**Build order within V1:** NestJS API, the same API in ASP.NET Core, Angular
+frontend, Docker Compose. CI already builds both backends and compares them,
+see [CI](docs/BACKEND.md#ci).
 
 ## 📄 License
 

@@ -51,23 +51,16 @@ tools/.venv/bin/python tools/allrecipes-csv-to-json.py
 
 Both paths can be overridden: `tools/.venv/bin/python tools/allrecipes-csv-to-json.py <source> <target>`.
 
-The script counts the records first, then shows a progress bar (`tqdm`). Most of
-the time goes into the ingredient parser: 479,092 ingredient lines, of which
-105,687 are distinct. Each distinct line is parsed once and the result reused,
-so the estimate on the bar starts high and drops.
+The script counts the records first, then shows a progress bar (`tqdm`). Each
+distinct ingredient line is parsed only once, so the estimate on the bar starts
+high and drops.
 
-### Why the conversion is needed
+### What the conversion does
 
-Two properties of the source would otherwise reach the importer:
-
-- **The file is Windows-1252, not UTF-8.** Fractions such as `½` are single
-  bytes that are invalid UTF-8. Decoding it wrongly would corrupt ingredient
-  names, and because `normalizeIngredientName` applies NFC normalisation, a
-  corrupted name normalises to something else and the same ingredient lands in
-  the table twice without the unique index noticing.
-- **The nested columns hold Python literals**, not JSON: `{'ingredient': 'pineapple'}`
-  in single quotes. `JSON.parse` rejects them, and swapping quote characters
-  breaks on the first apostrophe inside a string.
+- **Reads the file as Windows-1252, not UTF-8.** Fractions such as `½` are
+  single bytes that are invalid UTF-8.
+- **Turns the nested columns into JSON.** They hold Python literals in single
+  quotes (`{'ingredient': 'pineapple'}`), which `JSON.parse` rejects.
 
 Two fields are added, both read by `ingredient-parser-nlp` from each line of
 `Ingredients_Raw`, one entry per line at the same index:
@@ -82,15 +75,12 @@ and a note built from size, preparation and comment:
 
 The source's own pre-split `Ingredients` field loses words (`1 jalapeno pepper`
 arrives as name `pepper`), and the parser exists only in Python, so the names
-are read here and the importer picks them up. They are stored as the parser
-returns them; normalising is left to `normalizeIngredientName` in the API.
-Both fields are `null` when `Ingredients_Raw` could not be read.
+are read here. They are stored as the parser returns them; the API normalises
+them. Both fields are `null` when `Ingredients_Raw` could not be read.
 
-Apart from that, the script changes the **format only, never the meaning**. Units stay as the
-source wrote them, quantities stay fractions, servings stay a list, instructions
-stay an array of steps. Mapping those onto `Unit`, `Decimal(8,2)`, `servings`
-and Markdown is the importer's work, in the language the application is written
-in, where it can be tested and where the V3 URL import reuses it.
+Apart from that, the script changes the **format only, never the meaning**:
+units, quantities, servings and instructions stay as the source wrote them.
+Mapping them onto `Unit`, `Decimal(8,2)` and Markdown is the importer's work.
 
 ### Result of the run on 26 November 2026
 
@@ -104,22 +94,11 @@ unreadable fields per column:
        1 Instructions
 ```
 
-47 unreadable fields out of roughly 455,000. The 35 in `Ingredients_Raw` matter:
-the parser reads its names from that column, so those recipes get
-`Ingredient_Names: null` and the importer skips them. A field that cannot be parsed keeps its
-original text under `_unparsed` rather than becoming `null`, so nothing is lost
-silently.
-
-Two notes for the importer:
-
-- The ten unreadable `Servings` values are plain text instead of a list
-  (`1 1/2 gallons`), from brines whose yield is a volume. They become an unknown
-  serving count.
-- 50,510 of the 50,513 URLs contain a numeric recipe id, but only 48,393 are
-  distinct: the source holds about 2,100 duplicates. Writing `source_name` and
-  `external_id` lets the existing unique constraint on
-  (`source_name`, `external_id`) reject them, so the import is idempotent and
-  the duplicates need no separate handling.
+A field that cannot be parsed keeps its original text under `_unparsed`.
+Recipes with an unreadable `Ingredients_Raw` get `Ingredient_Names: null` and
+the importer skips them; an unreadable `Servings` (`1 1/2 gallons`) becomes an
+unknown serving count. The about 2,100 duplicate recipes in the source are
+rejected by the unique index on (`source_name`, `external_id`).
 
 ## Ingredient catalog tools
 
@@ -208,9 +187,8 @@ that can be erased: no `enum`, no parameter properties. Exit code 0 means both
 runs agree and every assertion passed, 1 lists every difference and failed
 assertion on stderr.
 
-`tools/tsconfig.json` exists for the editor only. TypeScript 6 no longer loads
-`@types/node` unless `types` names it, so without the file `node:fs` shows as
-an error. `erasableSyntaxOnly` flags the syntax Node cannot strip.
+`tools/tsconfig.json` exists for the editor only: it names `@types/node` in
+`types`, and `erasableSyntaxOnly` flags the syntax Node cannot strip.
 
 ### Rules
 
@@ -234,8 +212,7 @@ an error. `erasableSyntaxOnly` flags the syntax Node cannot strip.
   `###` block, including the chapter headings that hold no request.
 - A response on only one side (backend not reachable) counts as a difference.
 - Every failed `??` assertion is reported per backend, e.g.
-  `dotnet "language null -> 400 …": status == 400`. Without this, a test that
-  fails the same way on both sides would pass as "no differences".
-  `npm run compare` keeps going when httpyac exits with an error for that
-  reason (`|| true` around each run), so both runs always reach the comparison;
-  a failed seed still stops the chain.
+  `dotnet "language null -> 400 …": status == 400`, so a test that fails the
+  same way on both sides still shows.
+- `npm run compare` wraps each httpyac run in `|| true`, so both runs reach the
+  comparison; a failed seed still stops the chain.
