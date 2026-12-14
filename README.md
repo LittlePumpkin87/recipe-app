@@ -55,7 +55,7 @@ Under development. See [Roadmap](#roadmap) for what is and is not implemented.
 | ORM            | Prisma                                         |
 | Second backend | ASP.NET Core, C#, EF Core — same API, optional       |
 | Database       | PostgreSQL 18                                  |
-| Frontend       | Angular with SSR, standalone components, Tailwind CSS |
+| Frontend       | Angular with SSR, standalone components, Tailwind CSS, shared components from `pumpkin-library` |
 | Runtime        | Docker Compose                                 |
 
 ## 📋 Requirements
@@ -171,6 +171,11 @@ The Angular development server listens on `http://localhost:4200` and reloads
 on every change. It does not talk to the API yet; that connection is still
 open (#48). All frontend commands are listed in [docs/FRONTEND.md](docs/FRONTEND.md).
 
+Shared components such as icons and links come from `pumpkin-library`, a
+separate repository. `npm install` downloads it from a GitHub release; how to
+update it and how the app supplies its colors is described in
+[docs/FRONTEND.md](docs/FRONTEND.md#component-library).
+
 ### A note on the password
 
 `DATABASE_URL` is a URI, in which `:`, `@`, `/`, `?` and `#` carry structural
@@ -221,6 +226,7 @@ multi-project workspace, see [docs/FRONTEND.md](docs/FRONTEND.md#workspace).
 ├── http-client.env.json    # httpYac environments: nest (3000), dotnet (5000)
 ├── docker-compose.yml      # local infrastructure
 ├── global.json             # pins the .NET SDK version
+├── .npmrc                  # allow-remote=root — lets npm install pumpkin-library from its release URL
 ├── .env                    # local secrets — never committed
 └── .env.example            # template for .env
 ```
@@ -364,7 +370,7 @@ page will link to the repository once there are pages.
 | File | Contents |
 |---|---|
 | [docs/BACKEND.md](docs/BACKEND.md) | NestJS workspace and code conventions, CI, shared normalization tests, DTOs, mappers and validation, dependency audits |
-| [docs/FRONTEND.md](docs/FRONTEND.md) | Angular workspace: development server, build, server-side rendering, code generation, tests |
+| [docs/FRONTEND.md](docs/FRONTEND.md) | Angular workspace: development server, build, server-side rendering, the component library (install, update, colors, icons), code generation, tests |
 | [docs/DATABASE.md](docs/DATABASE.md) | Naming convention, Prisma and migrations, seeding, Prisma Studio, the database container, timestamps, pitfalls, backups |
 | [docs/API.md](docs/API.md) | How the endpoints work: the two searches, `POST`, `PATCH` and `DELETE /recipes`, duplicate handling |
 | [docs/IMPORT.md](docs/IMPORT.md) | Bulk import of the allrecipes data: steps, counters, how a line is read, what gets skipped |
