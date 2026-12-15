@@ -1,1 +1,7 @@
-<p>footer works!</p>
+<footer>
+  <span> &copy; 2026 </span>
+  @for (link of links(); track $index) {
+
+  <pumpkin-lib-link [item]="link"></pumpkin-lib-link>
+  }
+</footer>
