@@ -18,6 +18,10 @@ export const routes: Routes = [
     path: 'einstellungen',
     component: RecipeListPage,
   },
+    {
+    path: 'einkaufsliste',
+    component: RecipeListPage,
+  },
   {
     path: '',
     component: RecipeListPage,

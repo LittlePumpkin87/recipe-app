@@ -1,0 +1,5 @@
+FROM node:24-alpine
+RUN npm install -g npm@12.2.2
+RUN mkdir -p /app/node_modules /app/apps/api/node_modules /app/apps/frontend/node_modules \
+    && chown -R node:node /app
+USER node
