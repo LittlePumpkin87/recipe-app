@@ -1,0 +1,17 @@
+<div class="nav-wrapper">
+  <a
+    class="logo-link"
+    href="/"
+    aria-label="Zurück zur Startseite"
+    target="_self">
+    <img
+      class="logo"
+      src=""
+      alt="logo" />
+  </a>
+  <nav class="nav">
+    @for(link of links(); track $index) {
+    <pumpkin-lib-link [item]="link"></pumpkin-lib-link>
+    }
+  </nav>
+</div>

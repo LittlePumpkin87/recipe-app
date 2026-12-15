@@ -1,9 +1,9 @@
 import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { IconComponent, LinkComponent } from 'pumpkin-library';
+import { Navigation } from './components/organisms/navigation/navigation';
 
 @Component({
-  imports: [RouterOutlet, LinkComponent, IconComponent],
+  imports: [RouterOutlet, Navigation],
   selector: 'recipe-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
