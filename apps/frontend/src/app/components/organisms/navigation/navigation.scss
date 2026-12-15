@@ -1,0 +1,7 @@
+@use 'shared' as *;
+
+.nav-wrapper,
+.nav {
+  @include flex(row, flex-start, center, wrap);
+  gap: 1rem;
+}

@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { RecipeListPage } from './components/pages/recipe-list-page/recipe-list-page';
+import { Home } from './components/pages/home/home';
 
 export const routes: Routes = [
   {
@@ -7,7 +8,7 @@ export const routes: Routes = [
     component: RecipeListPage,
   },
   {
-    path: 'kochbuch',
+    path: 'profil',
     component: RecipeListPage,
   },
   {
@@ -24,7 +25,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: RecipeListPage,
+    component: Home,
   },
   {
     path: 'impressum',

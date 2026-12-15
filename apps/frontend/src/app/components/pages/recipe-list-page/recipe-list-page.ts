@@ -4,7 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 @Component({
   imports: [],
   selector: 'recipe-recipe-list-page',
-  styleUrl: './recipe-list-page.css',
+  styleUrl: './recipe-list-page.scss',
   templateUrl: './recipe-list-page.html',
 })
 export class RecipeListPage {

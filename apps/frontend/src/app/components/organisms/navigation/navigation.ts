@@ -4,7 +4,7 @@ import { CTA, LinkComponent } from 'pumpkin-library';
 @Component({
   imports: [LinkComponent],
   selector: 'recipe-navigation',
-  styleUrl: './navigation.css',
+  styleUrl: './navigation.scss',
   templateUrl: './navigation.html',
 })
 export class Navigation {
@@ -15,8 +15,8 @@ export class Navigation {
       type: 'internal',
     },
     {
-      label: 'Kochbuch',
-      href: '/kochbuch',
+      label: 'Rezepte',
+      href: '/rezepte',
       type: 'internal',
     },
     {
@@ -27,11 +27,6 @@ export class Navigation {
     {
       label: 'Einkaufsliste',
       href: '/einkaufsliste',
-      type: 'internal',
-    },
-    {
-      label: 'Einstellungen',
-      href: '/einstellungen',
       type: 'internal',
     },
   ]);
