@@ -5,32 +5,70 @@
   --color-background-primary-transparent: #faf6f0ef;
   --color-background-secondary: #bda79d;
   --color-background-accent: #7d5a48;
-  --color-surface: #faf6f0;
-  --color-overlay: #faf6f0ef;
-  --color-text-primary: #3d2214;
-  --color-text-muted: #a8a8a8;
-  --color-text-on-background-secondary: #faf6f0;
-  --color-text-on-background-accent: #ffffff;
-  --color-text-on-primary: #121212;
-  --color-text-on-secondary: #121212;
-  --color-text-on-accent: #121212;
+  --color-surface: #fffcf8;
+  --color-overlay: #3d221499;
+
+  --color-text-primary: var(--color-primary);
+  --color-text-muted: #6b5244;
+  --color-text-on-background-secondary: #3d2214;
+  --color-text-on-background-accent: #faf6f0;
+  --color-text-on-primary: #faf6f0;
+  --color-text-on-secondary: #faf6f0;
+  --color-text-on-accent: #061512;
+
   --color-primary: #3d2214;
   --color-secondary: #143d3a;
   --color-accent: #1a8f80;
-  --color-border: #333333;
-  --color-border-strong: #8a8a8a;
-  --color-focus: #6aa8ff;
-  --color-shadow: #595959;
-  --color-error: #ff8a80;
-  --color-text-on-error: #3b0a06;
-  --color-success: #81c784;
-  --color-text-on-success: #0d3311;
-  --color-warning: #ffb74d;
-  --color-text-on-warning: #3d2600;
-  --color-info: #64b5f6;
-  --color-text-on-info: #0a2a45;
+
+  --color-border: #bda79d;
+  --color-border-strong: #7d5a48;
+  --color-focus: #143d3a;
+  --color-shadow: var(--color-accent);
+
+  --color-error: #b3261e;
+  --color-text-on-error: #faf6f0;
+  --color-success: #2e6b34;
+  --color-text-on-success: #faf6f0;
+  --color-warning: #8a4b00;
+  --color-text-on-warning: #faf6f0;
+  --color-info: #1f5a87;
+  --color-text-on-info: #faf6f0;
   --font-primary: 'metropolis';
   --font-headline: 'UmbaSlab-Bold';
+}
+
+@include dark-mode {
+  --color-background-primary: #1c1410;
+  --color-background-primary-transparent: #1c1410ef;
+  --color-background-secondary: #4a3a31;
+  --color-background-accent: #6b4b3b;
+  --color-surface: #271d18;
+  --color-overlay: #000000a6;
+
+  --color-text-primary: #f3ebe1;
+  --color-text-muted: #c4b3a5;
+  --color-text-on-background-secondary: #f3ebe1;
+  --color-text-on-background-accent: #faf6f0;
+  --color-text-on-primary: #1c1410;
+  --color-text-on-secondary: #1c1410;
+  --color-text-on-accent: #1c1410;
+
+  --color-primary: #e0c3ae;
+  --color-secondary: #7fc8bd;
+  --color-accent: #2bb3a1;
+
+  --color-border: #4a3a31;
+  --color-border-strong: #b59c8b;
+  --color-focus: #7fc8bd;
+
+  --color-error: #f2b8b5;
+  --color-text-on-error: #4a0f0b;
+  --color-success: #a5d6a7;
+  --color-text-on-success: #10361a;
+  --color-warning: #ffcc80;
+  --color-text-on-warning: #3d2600;
+  --color-info: #9ecbf0;
+  --color-text-on-info: #0b2a44;
 }
 
 @font-face {
