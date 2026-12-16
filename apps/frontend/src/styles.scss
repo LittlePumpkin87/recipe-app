@@ -1,4 +1,4 @@
-/* Design Tokens */
+@use 'shared' as *;
 
 :root {
   --color-background-primary: #faf6f0;
@@ -50,17 +50,37 @@
 html,
 body {
   font-family: var(--font-primary), sans-serif;
+  @include typography-s;
+  background-color: var(--color-background-primary);
+  color: var(--color-primary);
 }
 
 h1,
 h2,
-h3 {
-  font-family: var(--font-headline), sans-serif;
-}
-
+h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-primary), sans-serif;
-  font-weight: 700;
+  font-family: var(--font-headline), sans-serif;
+}
+
+h1 {
+  @include typography-xxl;
+}
+h2 {
+  @include typography-xl;
+}
+h3 {
+  @include typography-l;
+}
+h4,
+h5,
+h6 {
+  @include typography-m;
+}
+
+.disclaimer {
+  @include typography-xs;
+  font-weight: 100;
+  color: var(--color-secondary);
 }

@@ -29,5 +29,10 @@ export class Navigation {
       href: '/einkaufsliste',
       type: 'internal',
     },
+        {
+      label: 'Zutatensuche',
+      href: '/zutatensuche',
+      type: 'internal',
+    },
   ]);
 }

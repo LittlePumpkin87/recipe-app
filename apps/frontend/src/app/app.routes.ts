@@ -4,11 +4,11 @@ import { Home } from './components/pages/home/home';
 
 export const routes: Routes = [
   {
-    path: 'rezepte',
-    component: RecipeListPage,
+    path: '',
+    component: Home,
   },
   {
-    path: 'profil',
+    path: 'rezepte',
     component: RecipeListPage,
   },
   {
@@ -16,16 +16,12 @@ export const routes: Routes = [
     component: RecipeListPage,
   },
   {
-    path: 'einstellungen',
-    component: RecipeListPage,
-  },
-    {
     path: 'einkaufsliste',
     component: RecipeListPage,
   },
   {
-    path: '',
-    component: Home,
+    path: 'zutatensuche',
+    component: RecipeListPage,
   },
   {
     path: 'impressum',

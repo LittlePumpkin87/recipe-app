@@ -4,7 +4,7 @@ import { CTA, LinkComponent } from 'pumpkin-library';
 @Component({
   imports: [LinkComponent],
   selector: 'recipe-footer',
-  styleUrl: './footer.css',
+  styleUrl: './footer.scss',
   templateUrl: './footer.html',
 })
 export class Footer {
