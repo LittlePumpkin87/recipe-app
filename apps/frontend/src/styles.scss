@@ -11,4 +11,56 @@
   --color-text-light: #faf6f0;
   --color-text-dark: var(--color-primary);
   --color-shadow: var(--color-accent);
+  --font-primary: 'metropolis';
+  --font-headline: 'UmbaSlab-Bold';
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'metropolis';
+  font-style: normal;
+  font-weight: normal;
+  src: url('../src/app/assets/fonts/Metropolis-Regular.otf') format('opentype');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'metropolis';
+  font-style: normal;
+  font-weight: 100;
+  src: url('../src/app/assets/fonts/Metropolis-Thin.otf') format('opentype');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'metropolis';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../src/app/assets/fonts/Metropolis-SemiBold.otf') format('opentype');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'UmbaSlab-Bold';
+  font-style: normal;
+  font-weight: 700;
+  src: url('../src/app/assets/fonts/UmbaSlab-Bold.otf') format('opentype');
+}
+
+html,
+body {
+  font-family: var(--font-primary), sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-headline), sans-serif;
+}
+
+h4,
+h5,
+h6 {
+  font-family: var(--font-primary), sans-serif;
+  font-weight: 700;
 }
