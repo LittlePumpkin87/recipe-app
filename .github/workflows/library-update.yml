@@ -1,0 +1,16 @@
+name: Library update
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    uses: LittlePumpkin87/pumpkin-library/.github/workflows/update-check.yml@main
+    with:
+      workspace: frontend

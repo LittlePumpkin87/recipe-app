@@ -35,7 +35,10 @@
                 "input": "src/app/assets"
               }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": [
+              "../../node_modules/pumpkin-library/shared/_fontawesome.scss",
+              "src/styles.scss"
+            ],
             "server": "src/main.server.ts",
             "outputMode": "server",
             "security": {
