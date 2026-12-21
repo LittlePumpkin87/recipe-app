@@ -93,6 +93,8 @@ services:
       dockerfile: Dockerfile.dev
     container_name: recipe-app-frontend
     working_dir: /app
+    environment:
+      API_URL: http://nest:3000
     volumes:
       - .:/app
       - frontend-node-modules:/app/node_modules

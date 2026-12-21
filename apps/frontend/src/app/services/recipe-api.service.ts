@@ -1,10 +1,15 @@
 import { httpResource } from '@angular/common/http';
-import { Injectable, Signal } from '@angular/core';
+import { inject, Injectable, InjectionToken, Signal } from '@angular/core';
 import { Recipe, RecipeDetail } from '../interfaces/recipe.interface';
+
+export const API_URL = new InjectionToken<string>('API_URL', {
+  providedIn: 'root',
+  factory: () => '/api',
+});
 
 @Injectable({ providedIn: 'root' })
 export class RecipeApiService {
-  private readonly url = '/api/recipes';
+  private readonly url = `${inject(API_URL)}/recipes`;
 
   getRecipes(search: Signal<string>) {
     return httpResource<Recipe[]>(() => ({

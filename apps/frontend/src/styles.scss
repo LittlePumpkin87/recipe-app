@@ -1,5 +1,5 @@
 @use 'shared' as *;
-
+@use 'shared/base';
 :root {
   --color-background-primary: #faf6f0;
   --color-background-primary-transparent: #faf6f0ef;
@@ -139,4 +139,29 @@ h6 {
   @include typography-xs;
   font-weight: 100;
   color: var(--color-secondary);
+}
+
+section {
+  margin: 1.5rem 0;
+}
+
+.container {
+  padding: 0 1rem;
+  margin: 0 auto;
+  @include tablet {
+    max-width: 761px;
+    padding: unset;
+  }
+  @include small-desktop {
+    max-width: 991px;
+  }
+  @include medium-desktop {
+    max-width: 1281px;
+  }
+  @include large-desktop {
+    max-width: 1501px;
+  }
+  @include huge-desktop {
+    max-width: 1921px;
+  }
 }
